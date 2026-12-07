@@ -125,7 +125,7 @@ TEST(ServerTest, WebServerHealthAndStaticAssets) {
   ASSERT_TRUE(res_help_html->body.find("helpPageTopicsNav") != std::string::npos);
   ASSERT_NE(res_help_html->body.find("♠"), std::string::npos);
   ASSERT_TRUE(res_help_html->body.find(
-              "Bridge Deal Solver — Help &amp; Strategy Guide") !=
+              "Bridge High Line Solver — Help &amp; Strategy Guide") !=
           std::string::npos);
 
   auto res_strategy = client.Get("/bridge-strategy.md");
@@ -159,6 +159,32 @@ TEST(ServerTest, WebServerHealthAndStaticAssets) {
           std::string::npos);
   ASSERT_TRUE(res_guide->body.find("images/distribution-summary.png") !=
           std::string::npos);
+
+  const std::pair<const char *, std::string_view> kExpectedDocImages[] = {
+      {"/images/hand-record-scanner.png",
+       web_assets::DOC_IMG_HAND_RECORD_SCANNER_PNG_VIEW},
+      {"/images/decision-tree-inspector.png",
+       web_assets::DOC_IMG_DECISION_TREE_INSPECTOR_PNG_VIEW},
+      {"/images/propose-and-compare-lines.png",
+       web_assets::DOC_IMG_PROPOSE_AND_COMPARE_LINES_PNG_VIEW},
+      {"/images/distribution-summary.png",
+       web_assets::DOC_IMG_DISTRIBUTION_SUMMARY_PNG_VIEW},
+  };
+  const std::string kPngMagic("\x89PNG\r\n\x1a\n", 8);
+  for (const auto &[route, expected_bytes] : kExpectedDocImages) {
+    auto res_img = client.Get(route);
+    ASSERT_TRUE(res_img) << "Failed to GET " << route;
+    ASSERT_EQ(res_img->status, 200) << "Unexpected status for " << route;
+    ASSERT_EQ(res_img->get_header_value("Content-Type"), "image/png")
+        << "Unexpected Content-Type for " << route;
+    ASSERT_GT(res_img->body.size(), kPngMagic.size());
+    ASSERT_EQ(res_img->body.substr(0, kPngMagic.size()), kPngMagic)
+        << "Invalid PNG header for " << route;
+    ASSERT_EQ(res_img->body.size(), expected_bytes.size())
+        << "Truncated or mismatched byte length for " << route;
+    ASSERT_EQ(res_img->body, expected_bytes)
+        << "Body mismatch for " << route;
+  }
 
   // Test CSS serving
   auto res_css = client.Get("/styles.css");
