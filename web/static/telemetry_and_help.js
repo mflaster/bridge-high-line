@@ -832,6 +832,11 @@ function formatHelpInline(text) {
     let url = href;
     if (url.startsWith('../')) {
       url = 'https://github.com/mflaster/bridge-high-line/blob/main/' + url.slice(3);
+    } else if (
+      !/^(?:https?:|mailto:|#|\/)/i.test(url) &&
+      !/^(?:\.\/)?(?:user-guide|bridge-strategy)\.md(?:[#?]|$)/i.test(url)
+    ) {
+      url = 'https://github.com/mflaster/bridge-high-line/blob/main/docs/' + url.replace(/^\.\//, '');
     }
     return `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`;
   });
@@ -912,7 +917,7 @@ function renderBridgeStrategyMarkdown(md) {
       i++;
       continue;
     }
-    const hMatch = line.match(/^(#{1,3})\s+(.*)$/);
+    const hMatch = line.match(/^(#{1,6})\s+(.*)$/);
     if (hMatch) {
       const lvl = hMatch[1].length;
       if (lvl === 1 && out.length === 0) {
@@ -1007,7 +1012,7 @@ function renderBridgeStrategyMarkdown(md) {
       i < lines.length &&
       lines[i].trim() &&
       !lines[i].trim().match(/^!\[([^\]]*)\]\(([^)]+)\)$/) &&
-      !lines[i].startsWith('#') &&
+      !/^#{1,6}\s+/.test(lines[i]) &&
       !lines[i].startsWith('---') &&
       !lines[i].startsWith('```') &&
       !lines[i].startsWith('|') &&

@@ -1,11 +1,14 @@
-# Bridge Solver & Line Finder
+# Bridge High Line Solver
 
-A C++17 library and test suite for double-dummy bridge analysis, deal generation, line finding, and integration with the Double Dummy Solver (DDS) engine. Includes an embedded C++ HTTP microserver and interactive Single-Page Web Application (SPA) for deal visualization and decision tree exploration.
+A C++17 library and test suite for single-dummy and double-dummy bridge analysis, deal generation, line finding, and integration with the Double Dummy Solver (DDS) engine. Includes an embedded C++ HTTP microserver and interactive Single-Page Web Application (SPA) for deal visualization and decision tree exploration.
 
 ## System Architecture & Documentation
 
 - **[User Guide](docs/user-guide.md)**: How to load hand records (PDFs, photos, PBNs, text files), explore the interactive decision tree, propose alternative lines, and compare competing strategies.
 - **[Bridge Strategy Guide](docs/bridge-strategy.md)**: High-level explanation for bridge players of how single-dummy sampling, conditional decision trees, and the adversarial defense pass work.
+- **[Solver Heuristics & Special Cases Reference](docs/solver-heuristics.md)**: Complete technical inventory of Step-0/Step-1/Step-2/Step-3 solver heuristics, `ExtraBranches()` tie-breaking, progressive search pruning, pattern generalization, and adversarial rescoring.
+- **[Decision Tree Simulation & Failure Indexing Architecture](docs/decision-tree-and-simulation.md)**: Specification of the unified `ConditionalLine::SimulateBoard` engine, adversarial vs. non-adversarial simulation modes, and failure trace indexing for the web tree serializer.
+- **[Web Frontend Architecture & Client State Machine](docs/web_frontend_architecture.md)**: Formal client state machine, event dispatch lifecycles, JSDoc contracts, and SVG/DOM rendering data contracts for the interactive SPA.
 
 Comprehensive architectural documentation, interactive Mermaid diagrams, sequence diagrams, and component layer descriptions are available in [docs/architecture.md](docs/architecture.md):
 
@@ -123,14 +126,14 @@ http://localhost:8080
 ```
 
 ### Key Web Features
-- **Interactive Compass Deal Setup**: Enter hand card strings for North, East, South, West with color-coded suit symbols (♠, ♥, ♦, ♣).
-- **Contract & Trump Selectors**: Select trump suit, lead direction, and trick target slider.
-- **Preset Deal Loader**: Load sample endplay deals or full deals with one click.
-- **Hand Requirements**: Define High Card Point (HCP) ranges and suit length minimums for partial/fuzzy deal solver analysis.
-- **Interactive SVG Decision Tree Explorer**:
-  - Multi-trick optimal line rendering (`Trick 1` $\rightarrow$ `Trick 2` $\rightarrow$ `Trick 3` $\rightarrow$ `Trick 4`).
-  - Expand and collapse individual trick branches or toggle all nodes.
-  - Smooth pan (drag & drop) and zoom (+/- or scroll wheel) viewport controls.
+- **Interactive Compass Deal Setup**: Enter hand card strings for North, East, South, West with color-coded suit symbols (♠, ♥, ♦, ♣), or import deals from PDFs, photos, PBN/LIN, and text files via **Import Hand**.
+- **Contract & Solver Controls**: Select trump suit, lead direction, numeric target tricks input, split **Random deals for solve** (`100`) / **Random deals for test** (`10,000`), **Progressive solve**, and **Stop**.
+- **Preset Deal Selector**: Choose built-in classic problems or recently imported hands from the **Preset** dropdown.
+- **Hand Requirements**: Define Unknown Cards, High Card Point (HCP) ranges, and suit length minimums for partial/fuzzy deal solver analysis.
+- **Interactive SVG Decision Tree Explorer & Line Inspector**:
+  - Multi-trick optimal line rendering (`Trick 1` $\rightarrow$ `Trick 2` $\rightarrow$ `Trick 3` $\rightarrow$ `Trick 4`) with automatic primary-path expansion on solve.
+  - Clickable nodes, edges, and condition badges synced with the toggleable **Line Inspector** (`Inspector ◧`), plus **Expand All**, **Collapse All**, **Reset View**, and **Save Analysis** (PDF export).
+  - **Finalist Lines** ranked on `10,000` out-of-sample test deals, plus **Distribution Summary**, **Sample Hands**, and **Compare Lines** tabs.
 
 For complete details on web application usage, configuration, and REST JSON API endpoints (`/api/health`, `/api/solve`), see [**WEB_SERVER.md**](WEB_SERVER.md).
 
