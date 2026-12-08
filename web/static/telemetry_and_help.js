@@ -1064,6 +1064,13 @@ function selectHelpTopic(topic) {
     helpModalBody.innerHTML = helpTopicsHtml[targetTopic] || '<p>No content available.</p>';
     helpModalBody.scrollTop = 0;
   }
+  if (helpModal && !helpModal.classList.contains('hidden') && helpTopicTitles[targetTopic]) {
+    if (typeof updateDocumentTitle === 'function') {
+      updateDocumentTitle(helpTopicTitles[targetTopic]);
+    } else {
+      document.title = `${helpTopicTitles[targetTopic]} — Bridge High Line`;
+    }
+  }
 }
 
 async function openHelpModal(initialTopic = null) {
@@ -1091,6 +1098,9 @@ async function openHelpModal(initialTopic = null) {
 function closeHelpModal() {
   if (!helpModal) return;
   helpModal.classList.add('hidden');
+  if (typeof updateDocumentTitleForActiveDeal === 'function') {
+    updateDocumentTitleForActiveDeal();
+  }
 }
 
 if (openHelpBtn && openHelpBtn.tagName !== 'A') {

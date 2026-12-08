@@ -413,6 +413,29 @@ body.is-resizing * {
   font-weight: 600;
 }
 
+.deal-panel-header {
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.deal-panel-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.deal-share-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.deal-share-actions .btn-secondary-sm {
+  white-space: nowrap;
+}
+
 /* SVG Deal Container */
 .svg-deal-container {
   width: 100%;
