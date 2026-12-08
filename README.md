@@ -6,6 +6,9 @@ A C++17 library and test suite for single-dummy and double-dummy bridge analysis
 
 - **[User Guide](docs/user-guide.md)**: How to load hand records (PDFs, photos, PBNs, text files), explore the interactive decision tree, propose alternative lines, and compare competing strategies.
 - **[Bridge Strategy Guide](docs/bridge-strategy.md)**: High-level explanation for bridge players of how single-dummy sampling, conditional decision trees, and the adversarial defense pass work.
+- **[Solver Heuristics & Special Cases Reference](docs/solver-heuristics.md)**: Complete technical inventory of Step-0/Step-1/Step-2/Step-3 solver heuristics, `ExtraBranches()` tie-breaking, progressive search pruning, pattern generalization, and adversarial rescoring.
+- **[Decision Tree Simulation & Failure Indexing Architecture](docs/decision-tree-and-simulation.md)**: Specification of the unified `ConditionalLine::SimulateBoard` engine, adversarial vs. non-adversarial simulation modes, and failure trace indexing for the web tree serializer.
+- **[Web Frontend Architecture & Client State Machine](docs/web_frontend_architecture.md)**: Formal client state machine, event dispatch lifecycles, JSDoc contracts, and SVG/DOM rendering data contracts for the interactive SPA.
 
 Comprehensive architectural documentation, interactive Mermaid diagrams, sequence diagrams, and component layer descriptions are available in [docs/architecture.md](docs/architecture.md):
 

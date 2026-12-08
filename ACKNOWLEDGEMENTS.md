@@ -73,4 +73,15 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 - **[GoogleTest (`googletest`)](https://github.com/google/googletest)**
   (BSD-3-Clause License) — C++ unit and integration test framework.
 - **[PDF.js](https://github.com/mozilla/pdf.js)** by Mozilla (Apache License
-  2.0) — Client-side PDF rendering for bridge hand records in the web UI.
+  2.0) — Client-side PDF rendering for bridge hand records in the web UI,
+  dynamically loaded from `cdnjs.cloudflare.com` (v3.11.174) in
+  `web/static/photo_scanner.js`.
+- **[Sentry JavaScript SDK](https://github.com/getsentry/sentry-javascript)**
+  (MIT License) — Client-side error reporting, metrics, and user feedback loaded
+  from `browser.sentry-cdn.com` (v11.8.0) in `web/static/index.html` and
+  configured in `web/static/telemetry_and_help.js` (with `sendDefaultPii: true`
+  and `ip_address: '{{auto}}'`).
+- **Google Apps Script Feedback Relay** (`web/sentry_feedback_tunnel.gs`) —
+  Fallback HTTPS relay hosted on `script.google.com` used by
+  `web/static/telemetry_and_help.js` to forward user feedback envelopes to
+  Sentry when direct browser requests to `sentry.io` are blocked.

@@ -127,6 +127,15 @@ TEST(ServerTest, WebServerHealthAndStaticAssets) {
   ASSERT_TRUE(res_help_html->body.find(
               "Bridge High Line Solver — Help &amp; Strategy Guide") !=
           std::string::npos);
+  ASSERT_TRUE(res_help_html->body.find(
+              "https://github.com/mflaster/bridge-high-line/blob/main/docs/") !=
+          std::string::npos);
+  ASSERT_TRUE(res_help_html->body.find(
+              "user-guide|bridge-strategy") != std::string::npos);
+  ASSERT_TRUE(res_help_html->body.find("/^(#{1,6})\\s+(.*)$/") !=
+          std::string::npos);
+  ASSERT_TRUE(res_help_html->body.find("!/^#{1,6}\\s+/.test(lines[i])") !=
+          std::string::npos);
 
   auto res_strategy = client.Get("/bridge-strategy.md");
   ASSERT_TRUE(res_strategy);
@@ -207,6 +216,12 @@ TEST(ServerTest, WebServerHealthAndStaticAssets) {
   ASSERT_TRUE(res_css->body.find(".import-intro-box") != std::string::npos);
   ASSERT_TRUE(res_css->body.find(".solve-iters-input") != std::string::npos);
   ASSERT_TRUE(res_css->body.find(".solve-progressive-toggle") !=
+              std::string::npos);
+  ASSERT_TRUE(res_css->body.find(".help-markdown-body h4") !=
+              std::string::npos);
+  ASSERT_TRUE(res_css->body.find(".help-markdown-body h5") !=
+              std::string::npos);
+  ASSERT_TRUE(res_css->body.find(".help-markdown-body h6") !=
               std::string::npos);
 
   // Test JS serving across modular JS files
@@ -343,6 +358,15 @@ TEST(ServerTest, WebServerHealthAndStaticAssets) {
                   "const APP_RELEASE = `bridge-high-line@${APP_VERSION}`;") !=
               std::string::npos);
   ASSERT_TRUE(res_telemetry_js->body.find("function submitSentryFeedback") !=
+              std::string::npos);
+  ASSERT_TRUE(res_telemetry_js->body.find(
+                  "https://github.com/mflaster/bridge-high-line/blob/main/docs/") !=
+              std::string::npos);
+  ASSERT_TRUE(res_telemetry_js->body.find("user-guide|bridge-strategy") !=
+              std::string::npos);
+  ASSERT_TRUE(res_telemetry_js->body.find("/^(#{1,6})\\s+(.*)$/") !=
+              std::string::npos);
+  ASSERT_TRUE(res_telemetry_js->body.find("!/^#{1,6}\\s+/.test(lines[i])") !=
               std::string::npos);
   ASSERT_TRUE(res_telemetry_js->body.find("SENTRY_FEEDBACK_TUNNEL_URL") !=
               std::string::npos);

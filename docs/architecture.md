@@ -299,7 +299,10 @@ The system modules are categorized below by their primary architectural layer, h
 5. **Solver Heuristics & Tree-Complexity Reference**:
    - For a complete technical catalog of Step-0/Step-1/Step-2 solver heuristics, `ExtraBranches()` tie-breaking and competitive-window admission, pattern generalization, state-condition splitting, and adversarial rescoring, refer to [`docs/solver-heuristics.md`](solver-heuristics.md).
 
-6. **Progressive Search Scaling & Out-of-Sample Validation**:
+6. **Unified Decision-Tree Simulation & Failure Indexing**:
+   - For details on `ConditionalLine::SimulateBoard`, adversarial vs. non-adversarial simulation modes, and failure-trace indexing in `web/web_server.cc`, refer to [`docs/decision-tree-and-simulation.md`](decision-tree-and-simulation.md).
+
+7. **Progressive Search Scaling & Out-of-Sample Validation**:
    - Two-stage progressive search decouples candidate discovery from full-deal tree expansion. Stage 1 searches a small deal subset with relaxed pruning (`min_split_boards = 2`) and extracts up to 12 diverse spine guides. Stage 2 expands these guides in parallel with dynamic statistical pruning margins ($2.8 \times \sqrt{0.25 \times N}$).
    - Out-of-sample Monte Carlo re-evaluation across up to 10,000 independent unseen deals prevents overfitting to training deals, ranking finalists by empirical generalization and deduplicating equivalent lines via bitmask symmetric difference comparisons.
 
