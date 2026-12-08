@@ -1,6 +1,6 @@
-# Bridge Web Server & Interactive Single-Page Application (SPA)
+# Bridge High Line Solver — Web Server & Interactive Single-Page Application (SPA)
 
-This document provides complete instructions on how to build, run, and use the embedded C++ Web Server (`bridge_server`) and interactive Single-Page Application (SPA) UI.
+This document provides complete instructions on how to build, run, and use the embedded C++ Web Server (`bridge_server`) and interactive Single-Page Application (SPA) UI for **Bridge High Line Solver**.
 
 ---
 
@@ -13,7 +13,7 @@ This document provides complete instructions on how to build, run, and use the e
 5. [Web Interface User Guide](#web-interface-user-guide)
    - [Interactive Deal Setup & Compass View](#interactive-deal-setup--compass-view)
    - [Contract & Trump Controls](#contract--trump-controls)
-   - [Quick-Load Deal Presets](#quick-load-deal-presets)
+   - [Quick-Load Deal Presets & Hand Import](#quick-load-deal-presets--hand-import)
    - [Hand Requirements & Fuzzy Deal Constraints](#hand-requirements--fuzzy-deal-constraints)
    - [Interactive Decision Tree Explorer](#interactive-decision-tree-explorer)
 6. [REST API Reference](#rest-api-reference)
@@ -35,7 +35,7 @@ The `bridge_server` executable embeds a lightweight HTTP microserver that delive
 
 ## Architecture
 
-- **Zero Web Runtime Dependencies**: Built entirely in C++17. All static HTML, CSS, JavaScript (`web/static/`), and deal presets (`web/presets.json`) are housed in the dedicated `web/` directory and automatically compiled into `web/web_assets.h` during build, requiring no external file server at runtime.
+- **Zero Web Runtime Dependencies**: Built entirely in C++17. All static HTML, CSS, JavaScript (`web/static/`), deal presets (`web/presets.json`), in-app guides (`docs/user-guide.md`, `docs/bridge-strategy.md`), and guide screenshots (`docs/images/*.png`) are automatically compiled into `web_assets.h` during build, requiring no external file server or specific working directory at runtime.
 - **Client State Machine & SVG Specification**: Complete client state variable dictionaries, Mermaid transition diagrams, event dispatch sequences, JSDoc type contracts, and SVG DOM schema contracts are specified in [`docs/web_frontend_architecture.md`](docs/web_frontend_architecture.md).
 - **Factored Deal Presets**: Quick-load deal presets are defined in a clean, human-readable JSON format at `web/presets.json` and served via `/api/presets` / `/presets.json` endpoints.
 - **Microserver Backend**: Utilizes embedded `cpp-httplib` and `nlohmann/json` under `third_party/` to handle HTTP requests and JSON REST API endpoints asynchronously or synchronously.
@@ -160,42 +160,41 @@ The deal setup panel features a standard four-compass direction layout (**North*
 
 ### Contract & Trump Controls
 
-- **Trump Suit**: Select the contract trump suit (**Notrump**, **Spades ♠**, **Hearts ♥**, **Diamonds ♦**, **Clubs ♣**).
+- **Trump Suit**: Select the contract trump suit (**Spades ♠**, **Hearts ♥**, **Diamonds ♦**, **Clubs ♣**, **Notrump**).
 - **Leader**: Select the opening lead hand (**North**, **East**, **South**, **West**).
-- **Target Tricks Slider**: Adjust the minimum trick target (1 to 13) for line finding and analysis.
+- **Tricks (`#targetTricks`)**: Enter the minimum trick target (1 to 13) for line finding and analysis.
+- **Solve & Test Deal Controls**: Configure **Random deals for solve** (default `100`), **Random deals for test** (default `10,000`, `0` to skip out-of-sample finalist evaluation), **Progressive solve** (two-stage progressive search, checked by default), **Threads**, and **■ Stop** to cancel an in-progress solve.
 
-### Quick-Load Deal Presets
+### Quick-Load Deal Presets & Hand Import
 
-Click any preset button at the top of the deal setup panel to quickly populate test hands:
-- **4-Card Endplay**: A classic 4-card endplay testing squeeze and trump elimination lines.
-- **Full 13-Card Deal**: A complete 52-card deal configuration.
-- **Partial Hand**: A 3-card or 5-card partial deal to test short-card double-dummy line combinations.
+Use the **Preset** dropdown (`#presetSelect`) in the upper-left header to load built-in deals—such as **Simple Finesse (Spades)**, **4-Card Endplay Deal**, **Squeeze Deal (NT)**, **9-Card Hearts Deal**, **Safety Play Deal (NT)**, **12-Card Spades Deal (4S)**, **Restricted Choice (7S)**, **Mollo 6S**, and **2-Way Finesse**—or click **📥 Import Hand** to load PDFs, photos/screenshots, PBN/LIN files, or plain-text deals.
 
 ### Hand Requirements & Fuzzy Deal Constraints
 
 When dealing with unknown or partially specified cards (fewer than 52 total known cards):
 - Expand the **Hand Requirements** section.
+- **Unknown Cards (Defender Pool)**: List the unseen defender cards (supporting specific ranks or `x` spot cards).
 - **HCP Range**: Specify minimum and maximum High Card Points (`hcp_low`, `hcp_high`) expected for each defender hand.
 - **Suit Minimums**: Specify minimum expected length for specific suits.
 - The solver uses these constraints during Monte Carlo line-finding simulation to evaluate success probabilities across matching candidate boards.
 
 ### Interactive Decision Tree Explorer
 
-Click **Solve Deal** to execute the double-dummy solver. The **Decision Tree Explorer** will render the decision tree:
+Click **⚡ Solve Deal** to execute the solver. The **Decision Tree** tab will render the decision tree:
 
 1. **Multi-Trick Lines**:
    - For full or partial deal solves, optimal play sequences are structured in a multi-level hierarchy:
      `Trick 1` $\rightarrow$ `Trick 2` $\rightarrow$ `Trick 3` $\rightarrow$ `Trick 4` $\rightarrow$ `Contract Outcome`.
-2. **Expanding & Collapsing Nodes**:
-   - Trick nodes are collapsed by default so the tree initially displays only the first trick in each branch.
-   - Click any trick node to expand its child tricks going down.
-   - Use the **Expand All** and **Collapse All** toolbar buttons to toggle the entire tree state.
+2. **Primary-Path Expansion & Clicking Nodes/Edges**:
+   - On solve, the tree automatically expands the primary path from the root down to a leaf.
+   - Click any trick node, edge arrow, or condition badge to expand and inspect that branch in the **Line Inspector** side panel.
+   - Use **Inspector ◧** (`#toggleInspectorBtn`) to toggle the Line Inspector panel, and **Expand All** / **Collapse All** to toggle the entire tree state.
 3. **Interactive Viewport Controls**:
    - **Zoom In (`+`) / Zoom Out (`-`)**: Adjust the tree zoom level. You can also use mouse wheel scrolling over the canvas.
    - **Pan (Drag & Drop)**: Click and drag anywhere on the tree canvas to move the view.
-   - **Reset Viewport**: Restores the default centering and zoom level.
+   - **Reset View (`#resetZoomBtn`)**: Restores the default centering and zoom level.
 4. **Summary & Analytics**:
-   - Displays maximum tricks won for declarer, best opening lead card, execution time (in milliseconds), and total boards covered.
+   - Displays **Tricks Won**, **Optimal Lead**, **Success Rate** and **Failure Rate** (from the `10,000`-deal out-of-sample evaluation when enabled, or the solve sample otherwise), **Finalist Lines** switching, execution timing breakdown, and **Distribution Summary** / **Sample Hands** / **Compare Lines** tabs.
 
 ---
 

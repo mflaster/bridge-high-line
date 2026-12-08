@@ -1479,6 +1479,23 @@ void WebServer::RegisterRoutes() {
       return;
     }
     std::string name = req.matches[1].str();
+    static constexpr std::pair<std::string_view, std::string_view>
+        kEmbeddedDocImages[] = {
+            {"hand-record-scanner.png",
+             web_assets::DOC_IMG_HAND_RECORD_SCANNER_PNG_VIEW},
+            {"decision-tree-inspector.png",
+             web_assets::DOC_IMG_DECISION_TREE_INSPECTOR_PNG_VIEW},
+            {"propose-and-compare-lines.png",
+             web_assets::DOC_IMG_PROPOSE_AND_COMPARE_LINES_PNG_VIEW},
+            {"distribution-summary.png",
+             web_assets::DOC_IMG_DISTRIBUTION_SUMMARY_PNG_VIEW},
+        };
+    for (const auto &[img_name, img_bytes] : kEmbeddedDocImages) {
+      if (name == img_name) {
+        res.set_content(img_bytes.data(), img_bytes.size(), "image/png");
+        return;
+      }
+    }
     const char *candidates[] = {"docs/images/", "../docs/images/"};
     for (const char *dir : candidates) {
       std::ifstream ifs(std::string(dir) + name, std::ios::binary);

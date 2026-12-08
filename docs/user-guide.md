@@ -1,8 +1,9 @@
-# Bridge Deal Solver User Guide
+# Bridge High Line Solver User Guide
 
-Welcome to the **Bridge Deal Solver & Decision Tree Explorer**. This guide walks
-through how to load deals from hand records or files, explore the interactive
-decision tree, test your own lines of play, and compare competing strategies.
+Welcome to the **Bridge High Line Solver & Decision Tree Explorer**. This guide
+walks through how to load deals from hand records or files, explore the
+interactive decision tree, test your own lines of play, and compare competing
+strategies.
 
 ---
 
@@ -92,10 +93,23 @@ context before clicking **Apply to Deal**:
   - For **double-dummy** analysis (all 4 hands visible), fill in **N**, **E**,
     **S**, and **W** and leave **Unknown Cards** empty.
 - **Center Table Controls**: Set **Trump** (`♠`, `♥`, `♦`, `♣`, `NT`),
-  **Leader** (`N`, `E`, `S`, `W`), and **Tricks** (target tricks for N/S).
-- **Solver Controls (Bottom Area)**: Set **Random deals** (number of random
-  unseen defender layouts to sample) right above **⚡ Solve Deal**, and
-  **Threads** alongside it.
+  **Leader** (`N`, `E`, `S`, `W`), and **Tricks** (target tricks numeric input
+  for N/S).
+- **Solver Controls (Bottom Area)**:
+  - **Random deals for solve** (default `100`): Number of random unseen defender
+    layouts sampled during the tree search to discover candidate lines.
+  - **Random deals for test** (default `10,000`, set to `0` to skip): Fresh
+    out-of-sample random deals used to test and rank finalist lines after the
+    search finishes, producing more accurate headline success and failure
+    percentages without overfitting to the solve sample.
+  - **Progressive solve** (checked by default): Runs a fast two-stage
+    progressive search—exploring a 25-deal Stage 1 sample to extract up to 12
+    promising candidate guides before refining them across all solve deals.
+    Uncheck to run a single-stage search directly on all solve deals.
+  - **⚡ Solve Deal** / **■ Stop**: Start solving, or click **■ Stop** (in the
+    bottom action bar or the status bar) at any time to cancel a running solve.
+  - **Threads**: Choose how many worker threads to use during parallel search
+    and evaluation.
 - **Hand Requirements (Fuzzy Search Constraints)**: Expand *Hand Requirements*
   to restrict **West** or **East** by **HCP Range** (Min–Max) or minimum suit
   lengths when the auction gives you inferences about the defenders' hands.
@@ -104,49 +118,61 @@ context before clicking **Apply to Deal**:
 
 ## 2. Exploring the Decision Tree & Line Inspector
 
-Clicking **⚡ Solve Deal** computes declarer's optimal conditional play tree and
+Clicking **⚡ Solve Deal** computes declarer's optimal conditional play tree,
+automatically expands the primary path from the root down to a leaf, and
 displays it in the **Decision Tree** tab.
 
 ![Decision Tree & Line Inspector](images/decision-tree-inspector.png)
 
 ### Reading Nodes, Colors & Edge Conditions
 
-Each card in the tree represents a trick or final outcome:
+Each card in the tree represents a trick or final outcome (with node counts
+reflecting the **Random deals for solve** sample, default `100`):
 
 - **Node Fill Proportions (`Makes` / `Fails` / `Unreached`)**: Each node's
-  vertical fill shows how common that branch is across all sampled deals: if a
-  node is reached by 25% of total deals, the top 75% is shaded grey while the
-  bottom 25% is split left-to-right between **green** (deals that make) and
+  vertical fill shows how common that branch is across all solve sample deals:
+  if a node is reached by 25% of total deals, the top 75% is shaded grey while
+  the bottom 25% is split left-to-right between **green** (deals that make) and
   **red** (deals that go on to fail).
 - **Green Leaf Nodes (`Makes`)**: The contract succeeds on all deals reaching
   this leaf (`N/S Won: X`).
 - **Red Leaf Nodes (`Fails`)**: The defense defeats the line on the deals
   reaching this leaf.
 - **Edge Condition Badges**: Arrows between tricks show *why* the play branches
-  —such as `if E plays SQ`, `when W wins SK`, or `when E discards`.
-- **Card Wildcard Notation**: When the specific spot card doesn't change the
-  strategy, the tree groups cards using shorthand:
+  —such as `if E plays SQ`, `when W wins SK`, or `when E discards`. Both the
+  arrows and their condition badges are clickable.
+- **Card Wildcard Notation**: When the specific card doesn't change the
+  strategy, the tree groups defender plays using shorthand:
   - `Sx`: Any low spot card (`2`–`9`) in spades.
   - `SH` (shown as `♠H` in the Line Inspector): Any honor (`T`, `J`, `Q`, `K`,
     `A`) in spades.
+  - `S<A`, `S<K`, `S<Q`, `S<J` (shown as `♠<Q`, etc. in the Line Inspector):
+    Upper-bounded suit wildcard—any spade strictly below that honor (for
+    example, `S<Q` matches `2` through `J`).
   - `S_`: Any spade of any rank.
-  - `R_`: Any discard or ruff in another suit.
+  - `R_`: Any discard or ruff in another suit (defender showed out).
+  - `__`: Any card at all (unconditional play—declarer's next move does not
+    depend on the defender's card).
 
 ### What Happens When You Click Around the Tree
 
-- **Clicking Any Node**:
-  1. Expands the path from the root to the clicked node and continues down its
-     primary continuation to a leaf, while collapsing other branches to keep
-     the view clean.
-  2. Smoothly centers the clicked node in the tree viewport.
+- **Clicking Any Node, Edge Arrow, or Condition Badge**:
+  1. Expands the path from the root to that node (or the edge's target child
+     node) and continues down its primary continuation to a leaf, while
+     collapsing other branches to keep the view clean.
+  2. Smoothly centers the selected node in the tree viewport.
   3. Opens the **Line Inspector** side panel on the right with the complete
-     trick-by-trick sequence and highlights the clicked trick.
+     trick-by-trick sequence, branch condition banners (or a branch summary card
+     when a conditional node has no completed tricks yet), and highlights the
+     clicked trick.
   4. Updates the **Deal Configuration** SVG diagram on the left to show the
      exact board state at that trick and opens the **Propose Trick** bar.
-- **Panning & Zooming**: Drag the tree background to pan, scroll/pinch or use
-  **`+`** / **`-`** / **`Reset View`** to zoom, and use **`Expand All`** or
-  **`Collapse All`** to open or fold the entire tree. Drag the vertical divider
-  between the left and right panels to resize them.
+- **Toolbar & Viewport Controls**: Drag the tree background to pan, scroll/pinch
+  or use **`+`** / **`-`** / **`Reset View`** to zoom, use **`Inspector ◧`** to
+  show or hide the Line Inspector side panel, use **`Expand All`** or
+  **`Collapse All`** to open or fold the entire tree, and click **`📄 Save
+  Analysis`** to export a standalone multi-page PDF report. Drag the vertical
+  divider between the left and right panels to resize them.
 
 ### Using the Line Inspector & Diagram Sync
 
@@ -186,11 +212,21 @@ Bridge players constantly ask *"What if I cash the Ace first?"* or *"What if I
 play clubs before drawing the last trump?"* The solver lets you test any line of
 play against the exact same random deals and compare them head-to-head.
 
-### Cycling Through Equivalent Optimal Lines
+### Cycling Through Finalist & Equivalent Lines
 
-When two or more different lines of play tie for the highest success rate, the
-**Multiple Equivalent Lines** bar appears above the tree. Use the **`◀`** /
-**`▶`** buttons or the dropdown menu to switch between them.
+When the solver finds multiple strong lines of play, the line selector bar
+appears above the tree. Use the **`◀`** / **`▶`** buttons or the dropdown menu
+to switch between them:
+
+- **Finalist Lines** (up to 3 distinct top lines): Even when lines do not tie
+  exactly, the solver keeps up to 3 distinct finalist strategies—ranked on the
+  out-of-sample **Random deals for test** evaluation (default `10,000` deals)
+  when enabled—so you can inspect and compare competing approaches directly.
+- **Equivalent Lines**: Shown when multiple lines tie on the exact same set of
+  sampled deals (for example, when out-of-sample testing is skipped).
+- **Original + Alt Lines**: After you propose your own alternative line, the bar
+  switches to **`N Lines (Original + M Alt)`** so you can toggle between the
+  solver's lines and your proposed alternatives.
 
 ### Proposing an Alternative Line (`Propose Trick #K`)
 
@@ -221,20 +257,23 @@ You can branch off and force your own play at any trick:
 
 ### Comparing Lines Head-to-Head (`Compare Lines` Tab)
 
-Once you have multiple lines (either multiple optimal lines from the initial
-solve or one or more proposed **Alt lines**), click the **Compare Lines** tab:
+Once you have multiple lines (either multiple **Finalist Lines** / equivalent
+lines from the initial solve or one or more proposed **Alt lines**), click the
+**Compare Lines** tab:
 
 1. **Select Lines**: Check the boxes next to **2 or more lines** in the
-   *Computed Lines* list.
-2. **Stacked Bar Breakdown**: For each pair of selected lines (**Line A vs. Line
-   B**), a color-coded bar chart breaks all sampled deals into four buckets:
+   *Computed Lines* list. Each row displays its headline score (from the
+   `10,000`-deal test evaluation when available, or from the solve sample).
+2. **Stacked Bar Breakdown (Solve Sample Deals)**: For each pair of selected
+   lines (**Line A vs. Line B**), a color-coded bar chart buckets all shared
+   **solve sample deals** (default `100` deals) into four categories:
    - **Both Make (Green)**: Deals where either line succeeds.
    - **Only Line A Makes (Blue)**: Deals where Line A succeeds and Line B fails.
    - **Only Line B Makes (Amber)**: Deals where Line B succeeds and Line A
      fails.
    - **Both Fail (Slate)**: Unmakeable layouts where neither line succeeds.
 3. **Inspect Disagreement Deals**: Below the chart, side-by-side columns list
-   the specific sample deals where **Only Line A Makes** vs. **Only Line B
+   the specific solve sample deals where **Only Line A Makes** vs. **Only Line B
    Makes**. Click any deal card to immediately switch to that line and trace
    that exact hand in the **Decision Tree**!
 
@@ -247,6 +286,18 @@ solve or one or more proposed **Alt lines**), click the **Compare Lines** tab:
 Above the main tabs, the **Result Summary Cards** show **Tricks Won**, **Optimal
 Lead** (or **Card Led**), **Success Rate**, **Failure Rate**, and—when loaded
 from a 4-hand record—**Actual (`#0`)**.
+
+### Headline Test Rates (`10,000` Deals) vs. Solve Sample Views (`100` Deals)
+
+When **Random deals for test** is greater than `0` (default `10,000`), the
+headline **Success Rate** and **Failure Rate** stat cards report the
+out-of-sample evaluation across those `10,000` fresh deals (for example,
+`7,420/10,000 (74.2%)`). Meanwhile, the interactive **Decision Tree** node
+counts, **Compare Lines** disagreement buckets, **Distribution Summary** rules,
+and **Sample Hands** cards all inspect the **Random deals for solve** sample
+(default `100` deals) so every individual deal remains traceable (`#1..#100`,
+plus `#0 Actual` when present). If you set **Random deals for test** to `0`, the
+headline cards display the solve sample counts directly.
 
 ### Filtering by Success, Failure, or Actual Deal (`#0`)
 
