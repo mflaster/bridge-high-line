@@ -1,6 +1,6 @@
 # How the Solver Thinks About Bridge
 
-This guide explains how the Bridge Line Finder works from a card-play
+This guide explains how the **Bridge High Line Solver** works from a card-play
 perspective. Standard computer bridge solvers tell you what happens when all 52
 cards are face up. This solver answers the question declarer actually faces at
 the table: **given only my hand, dummy, and the clues from the auction, what is
@@ -34,30 +34,37 @@ your contract across the largest possible share of hidden East/West layouts.
 
 ## Overview of a Solve
 
-Every solve runs in six main stages:
+Every solve runs in seven main stages:
 
 ```mermaid
 flowchart LR
     A["1. Deal E/W Hands<br/>(Matching Bidding Clues)"] --> B["2. Find Contract-Making<br/>Plays on Each Deal"]
     B --> C["3. Group Plays into<br/>Bridge Decisions"]
-    C --> D["4. Build One Playable<br/>Decision Tree"]
+    C --> D["4. Two-Stage Progressive<br/>Decision Tree Search"]
     D --> E["5. Adversarial<br/>Defense Pass"]
-    E --> F["6. Summarize Winning<br/>& Losing Layouts"]
+    E --> F["6. 10,000-Deal Finalist<br/>Evaluation"]
+    F --> G["7. Summarize Winning<br/>& Losing Layouts"]
 ```
 
-1. **Sample unseen hands**: Deal out hundreds of random East/West layouts that
-   fit any bidding or play clues.
+1. **Sample unseen hands**: Deal out random East/West layouts (default `100`
+   solve deals) that fit any bidding or play clues.
 2. **Solve for the contract**: On each layout, find all plays that still make
    your trick target (including safety plays that give up overtricks).
 3. **Generalize defender cards**: Group identical bridge situations together
-   ("West follows low" vs. "West covers with an honor" vs. "West shows out").
-4. **Build a legal decision tree**: Construct a declarer plan that only branches
-   on cards seen at the table.
+   ("West follows low" vs. "West plays below the Queen" vs. "West covers with an
+   honor" vs. "West shows out").
+4. **Build legal decision trees (two-stage progressive search)**: Run a relaxed
+   Stage 1 search on the first 25 deals to extract up to 12 candidate guides,
+   then expand and refine those guides across all solve deals so every branch
+   depends only on cards seen at the table.
 5. **Test against adversarial defense**: Re-score the top candidate plans
    against defenders who actively choose the toughest legal defense against your
    exact line.
-6. **Explain the layouts**: Summarize in plain bridge terms which suit breaks
-   and honor locations make or break the plan.
+6. **Evaluate finalists out of sample**: Score the top distinct finalist lines
+   (up to 3 finalists) on `10,000` fresh random East/West deals to rank them
+   accurately and report low-variance headline success rates.
+7. **Explain the layouts**: Summarize in plain bridge terms which suit breaks
+   and honor locations make or break the plan on the solve sample.
 
 ---
 
@@ -172,6 +179,10 @@ The solver groups defender plays into bridge categories (`GeneralizeOppCard` and
 - **Small spot card** (`Sx`, `Hx`): Any spot card (`2` through `9`) in the suit.
 - **Any honor** (`SH` in the web UI, `SX` in engine logs): Any honor (`10`
   through `A`) in the suit.
+- **Upper-bounded honor wildcard** (`S<A`, `S<K`, `S<Q`, `S<J` — shown as
+  `♠<Q`, etc. in the Line Inspector): Any card in the suit strictly below that
+  honor (for instance, `S<Q` groups `2` through `J` when declarer plays the same
+  way unless the Queen or higher appears).
 - **Any card in the suit** (`S_`): Following suit when the rank does not matter.
 - **Discard / show-out** (`R_`): Pitching another suit when void (which tells
   declarer the suit broke badly).
@@ -184,11 +195,20 @@ hundreds of raw deal records into clear instructions like:
 
 ---
 
-## 5. Building a Single Playable Decision Tree
+## 5. Building a Single Playable Decision Tree (Two-Stage Progressive Search)
 
 The heart of the solver (`LineFinder::Solve` in
 [`line_finder.cc`](../line_finder.cc)) searches for the decision tree
 (`ConditionalLine`) that succeeds on the highest number of simulated layouts.
+
+When **Progressive solve** is enabled (the default for larger solve samples),
+the search runs in two stages:
+- **Stage 1 (25-deal relaxed discovery)**: Searches the first `25` sampled deals
+  with relaxed beam settings to quickly uncover diverse, promising play
+  structures and extracts up to `12` candidate guide lines.
+- **Stage 2 (full-sample refinement)**: Expands and refines those candidate
+  guides across all solve deals (default `100`), pruning weak continuations
+  while keeping strong alternative lines alive for adversarial re-scoring.
 
 To keep the line 100% legal at the table, the tree is only allowed to branch on
 **information visible to declarer**:
@@ -267,6 +287,24 @@ Once Step 1 finishes, the solver takes the top candidate decision trees (up to
    deals it actually makes against this superhumanly tough defense, so clean,
    sound percentage lines beat jagged lines that rely on defenders cooperating.
 
+### Out-of-Sample Finalist Evaluation (`10,000` Test Deals)
+
+Because `100` solve deals can still have sampling noise between two close lines
+(for example, a 73% line scoring 71/100 while a 71% line scores 73/100), the
+solver runs an out-of-sample finalist evaluation (`EvaluateFinalistLinesOutOfSample`
+and `SelectDistinctFinalistLines` in [`line_finder.cc`](../line_finder.cc))
+whenever **Random deals for test** is greater than `0` (default `10,000`):
+
+- The top candidate plans surviving the Adversarial Defense Pass are evaluated
+  against up to `10,000` fresh random East/West deals (matching the same bidding
+  and hand requirements).
+- Up to **3 distinct Finalist Lines** are kept and ranked by their out-of-sample
+  success rate.
+- Those `10,000`-deal counts power the headline **Success Rate** and **Failure
+  Rate** cards and the **Finalist Lines** selector, while the interactive
+  Decision Tree, Compare Lines, Distribution Summary, and Sample Hands views
+  continue to let you inspect the `100` solve deals individually.
+
 ---
 
 ## 7. Explaining When a Plan Wins or Fails
@@ -307,6 +345,7 @@ defeat it.
 | Grouping spot cards, honors, show-outs | [`conditional_line.cc`](../conditional_line.cc) | `GeneralizeOppCard`, `GeneralizedTrickFinder` |
 | Checking if a card is now high | [`conditional_line.cc`](../conditional_line.cc), [`line_finder.cc`](../line_finder.cc) | `IsCardGoodCondition`, `LineFinder::TryBranchOnGoodCards` |
 | Adversarial defense re-scoring (Step 2) | [`line_finder.cc`](../line_finder.cc), [`conditional_line.cc`](../conditional_line.cc) | `RescoreTopLinesAdversarial`, `ChooseAdversarialDefenderCard` |
+| Out-of-sample finalist evaluation (`10,000` deals) | [`line_finder.cc`](../line_finder.cc) | `EvaluateFinalistLinesOutOfSample`, `SelectDistinctFinalistLines` |
 | Counting unmakeable layouts on branches | [`conditional_line.cc`](../conditional_line.cc) | `TraceUnmakeableBoard`, `BranchSuccessProbability` |
 | Summarizing winning & losing layouts | [`cross_hand_summarizer.cc`](../cross_hand_summarizer.cc) | `CrossHandDealSetSummarizer::Summarize` |
 | Full technical heuristics & `ExtraBranches()` reference | [`docs/solver-heuristics.md`](solver-heuristics.md) | `ExtraBranches()`, `TopKForLevel`, `GetLinesFromGroups`, `TryBranchOnGoodCards` |

@@ -14,6 +14,7 @@ endif()
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+add_compile_options($<$<CXX_COMPILER_ID:MSVC>:/utf-8>)
 
 if(POLICY CMP0135)
   cmake_policy(SET CMP0135 NEW)
@@ -173,6 +174,10 @@ add_custom_command(
     ${CMAKE_CURRENT_SOURCE_DIR}/web/presets.json
     ${CMAKE_CURRENT_SOURCE_DIR}/docs/bridge-strategy.md
     ${CMAKE_CURRENT_SOURCE_DIR}/docs/user-guide.md
+    ${CMAKE_CURRENT_SOURCE_DIR}/docs/images/hand-record-scanner.png
+    ${CMAKE_CURRENT_SOURCE_DIR}/docs/images/decision-tree-inspector.png
+    ${CMAKE_CURRENT_SOURCE_DIR}/docs/images/propose-and-compare-lines.png
+    ${CMAKE_CURRENT_SOURCE_DIR}/docs/images/distribution-summary.png
   COMMENT "Generating web_assets.h from static web assets"
 )
 
