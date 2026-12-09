@@ -49,6 +49,120 @@ int PickFreePort() {
   ::close(fd);
   return port;
 }
+
+const char *kNodeVmDomHelperJs = R"JS(
+const fs = require("fs");
+const vm = require("vm");
+const staticDir = process.cwd().endsWith("/build")
+  ? "../web/static"
+  : "web/static";
+
+function createMockElement(id = "", opts = {}) {
+  const listeners = {};
+  const initClasses = opts.initialClasses || [];
+  return {
+    id, value: "", checked: true, disabled: false, title: "",
+    textContent: "", _innerHTML: "", className: "",
+    width: 420, height: 260,
+    get innerHTML() { return this._innerHTML; },
+    set innerHTML(v) {
+      this._innerHTML = String(v);
+      if (v === "") this.children = [];
+    },
+    style: { width: "", props: {}, setProperty(k, v) { this.props[k] = v; } },
+    dataset: {}, children: [],
+    classList: {
+      _set: new Set(initClasses),
+      add(...c) { c.forEach(x => this._set.add(x)); },
+      remove(...c) { c.forEach(x => this._set.delete(x)); },
+      toggle(c, f) {
+        if (f === undefined) {
+          if (this._set.has(c)) this._set.delete(c); else this._set.add(c);
+        } else if (f) this._set.add(c); else this._set.delete(c);
+      },
+      contains(c) { return this._set.has(c); }
+    },
+    appendChild(ch) { this.children.push(ch); return ch; },
+    removeChild(ch) {
+      const idx = this.children.indexOf(ch);
+      if (idx >= 0) this.children.splice(idx, 1);
+      return ch;
+    },
+    addEventListener(ev, fn) { (listeners[ev] = listeners[ev] || []).push(fn); },
+    click() {
+      (listeners.click || []).forEach(fn => fn({ stopPropagation() {}, preventDefault() {} }));
+    },
+    async trigger(ev, e = {}) {
+      for (const fn of (listeners[ev] || [])) await fn(e);
+    },
+    focus() {}, setAttribute() {},
+    getBoundingClientRect() {
+      return { left: 0, top: 0, right: 500, bottom: 500, width: 500, height: 500 };
+    },
+    getContext() {
+      const noop = () => {};
+      return {
+        fillStyle: "", strokeStyle: "", lineWidth: 1, font: "",
+        fillRect: noop, strokeRect: noop, fillText: noop, clearRect: noop,
+        save: noop, restore: noop, translate: noop, scale: noop, rotate: noop,
+        drawImage: noop, setLineDash: noop, beginPath: noop, moveTo: noop,
+        lineTo: noop, stroke: noop, arc: noop, fill: noop,
+        getImageData: (x, y, w, h) => ({
+          width: w, height: h, data: new Uint8ClampedArray(w * h * 4).fill(255)
+        })
+      };
+    },
+    querySelector(sel) {
+      if (sel === "tbody") {
+        if (!this._tbody) this._tbody = createMockElement("tbody", opts);
+        return this._tbody;
+      }
+      return createMockElement(sel, opts);
+    },
+    querySelectorAll() { return []; }
+  };
+}
+
+function createDomSandbox(extra = {}, opts = {}) {
+  const elements = {};
+  const makeEl = (id = "") => createMockElement(id, opts);
+  const getEl = (id) => (elements[id] || (elements[id] = makeEl(id)));
+  const sb = Object.assign({
+    console, setTimeout, clearTimeout, setInterval, clearInterval,
+    requestAnimationFrame: (fn) => fn(),
+    performance: { now: () => 0 },
+    URLSearchParams, TextDecoder, TextEncoder, Buffer,
+    Uint8Array, Uint8ClampedArray, Float32Array, Float64Array, Int32Array,
+    Math, Set, Map, Array, String, Number, Boolean, Object, Promise,
+    navigator: { sendBeacon: () => true },
+    window: {
+      location: { search: "", hash: "", hostname: "localhost" },
+      addEventListener() {}, dispatchEvent() {}
+    },
+    localStorage: { getItem: () => null, setItem: () => {} },
+    document: {
+      body: makeEl("body"), head: makeEl("head"),
+      getElementById: getEl, querySelector: () => makeEl(), querySelectorAll: () => [],
+      createElement: (tag) => makeEl(tag), createElementNS: (ns, tag) => makeEl(tag),
+      addEventListener() {}
+    }
+  }, extra);
+  vm.createContext(sb);
+  return { sb, getEl, makeEl, elements };
+}
+)JS";
+
+int RunNodeVmScript(const std::string &script_body) {
+  if (std::system("command -v node >/dev/null 2>&1") != 0) {
+    return 0;
+  }
+  std::string cmd = "node << 'NODE_EOF'\n";
+  cmd += kNodeVmDomHelperJs;
+  cmd += "\n";
+  cmd += script_body;
+  cmd += "\nNODE_EOF\n";
+  return std::system(cmd.c_str());
+}
 }  // namespace
 
 TEST(ServerTest, WebServerHealthAndStaticAssets) {
@@ -308,10 +422,6 @@ TEST(ServerTest, WebServerHealthAndStaticAssets) {
   ASSERT_EQ(res_photo_scanner_js->body.size(),
             web_assets::PHOTO_SCANNER_JS_VIEW.size());
   ASSERT_EQ(res_photo_scanner_js->body, web_assets::PHOTO_SCANNER_JS_VIEW);
-  ASSERT_TRUE(res_photo_scanner_js->body.find("parseModalFirstRoundCalls") !=
-              std::string::npos);
-  ASSERT_TRUE(res_photo_scanner_js->body.find("function parseLinBoardsFromText") !=
-              std::string::npos);
   ASSERT_NE(res_photo_scanner_js->body.find("📋 Pick Board"), std::string::npos);
   ASSERT_NE(res_photo_scanner_js->body.find("…"), std::string::npos);
 
@@ -1427,15 +1537,6 @@ TEST(ServerTest, WebServerSolveStatusLifecycleTest) {
   ASSERT_TRUE(res_app_js->body.find("applyDeclarerRotation") !=
               std::string::npos);
 
-  auto res_scanner_js = client.Get("/photo_scanner.js");
-  ASSERT_TRUE(res_scanner_js);
-  ASSERT_TRUE(res_scanner_js->body.find("recognizeBoardFromImageData") !=
-              std::string::npos);
-  ASSERT_TRUE(res_scanner_js->body.find("openPhotoScanModalWithPdfFile") !=
-              std::string::npos);
-  ASSERT_TRUE(res_scanner_js->body.find("extractPbnBoardsFromPdfBuffer") !=
-              std::string::npos);
-
   // Test partial-trick proposal with wildcard 'x' moved from Unknown Cards
   // into West's hand (e.g. Simple Finesse preset: S7, Sx, SA).
   auto res_fin_base = client.Post("/api/solve", req.dump(), "application/json");
@@ -2000,80 +2101,8 @@ TEST(ServerTest, RotatedDeclarerFrontendSeatMappingAndSolve) {
   // 2) Reversible single-dummy N/S rotation in applyDeclarerRotation
   // 3) Distribution Summary headers & single-pass composite rule replacement
   // 4) Un-rotated Sample Hands, Compare Lines cards, and Inspector banner
-  if (std::system("command -v node >/dev/null 2>&1") == 0) {
-    std::string cmd = R"NODE(node -e '
-const fs = require("fs");
-const vm = require("vm");
-
-function makeEl(id = "") {
-  return {
-    id,
-    value: "",
-    textContent: "",
-    _innerHTML: "",
-    get innerHTML() { return this._innerHTML; },
-    set innerHTML(v) {
-      this._innerHTML = String(v);
-      if (v === "") this.children = [];
-    },
-    className: "",
-    style: { setProperty() {} },
-    dataset: {},
-    children: [],
-    classList: {
-      _set: new Set(),
-      add(...c) { c.forEach(x => this._set.add(x)); },
-      remove(...c) { c.forEach(x => this._set.delete(x)); },
-      toggle(c, force) {
-        if (force === undefined) {
-          if (this._set.has(c)) this._set.delete(c); else this._set.add(c);
-        } else if (force) this._set.add(c); else this._set.delete(c);
-      },
-      contains(c) { return this._set.has(c); }
-    },
-    appendChild(ch) { this.children.push(ch); return ch; },
-    addEventListener() {},
-    setAttribute() {},
-    getBoundingClientRect() { return { width: 500, height: 500 }; },
-    querySelector(sel) {
-      if (sel === "tbody") {
-        if (!this._tbody) this._tbody = makeEl("tbody");
-        return this._tbody;
-      }
-      return makeEl(sel);
-    }
-  };
-}
-
-const elements = {};
-function getEl(id) {
-  if (!elements[id]) elements[id] = makeEl(id);
-  return elements[id];
-}
-
-const sandbox = {
-  console,
-  setTimeout,
-  clearTimeout,
-  setInterval,
-  clearInterval,
-  performance: { now: () => 0 },
-  window: {
-    location: { search: "", hash: "" },
-    addEventListener() {},
-    dispatchEvent() {}
-  },
-  localStorage: { getItem: () => null, setItem: () => {} },
-  URLSearchParams,
-  document: {
-    body: makeEl("body"),
-    getElementById: (id) => getEl(id),
-    querySelector: () => makeEl(),
-    querySelectorAll: () => [],
-    createElement: (tag) => makeEl(tag),
-    createElementNS: (ns, tag) => makeEl(tag),
-    addEventListener: () => {}
-  },
+  EXPECT_EQ(RunNodeVmScript(R"NODE(
+const { sb: sandbox, getEl } = createDomSandbox({
   updateDealSvg: () => {},
   updateProposeLineBarUI: () => {},
   updateLeadStat: () => {},
@@ -2098,12 +2127,7 @@ const sandbox = {
   getTrumpCode: () => "S",
   extractTrickString: () => "",
   tokenizeTrick: () => []
-};
-vm.createContext(sandbox);
-
-const staticDir = process.cwd().endsWith("/build")
-  ? "../web/static"
-  : "web/static";
+});
 vm.runInContext(fs.readFileSync(staticDir + "/app.js", "utf8"), sandbox);
 vm.runInContext(fs.readFileSync(staticDir + "/analysis_tabs.js", "utf8"), sandbox);
 vm.runInContext(fs.readFileSync(staticDir + "/decision_tree.js", "utf8"), sandbox);
@@ -2422,96 +2446,7 @@ assert(getEl("equivalentLinesBadge").textContent === "2 Finalist Lines",
 // branches before Trick 1, unselected root placeholder, all 5 cur_trick presets,
 // click-to-highlight indexing, feedback snapshots, and PDF parity.
 {
-  const els2 = {};
-  function makeEl2(id = "") {
-    const listeners = {};
-    return {
-      id,
-      value: "",
-      checked: true,
-      disabled: false,
-      title: "",
-      textContent: "",
-      _innerHTML: "",
-      get innerHTML() { return this._innerHTML; },
-      set innerHTML(v) {
-        this._innerHTML = String(v);
-        if (v === "") this.children = [];
-      },
-      className: "",
-      style: { setProperty() {} },
-      dataset: {},
-      children: [],
-      classList: {
-        _set: new Set(),
-        add(...c) { c.forEach(x => this._set.add(x)); },
-        remove(...c) { c.forEach(x => this._set.delete(x)); },
-        toggle(c, force) {
-          if (force === undefined) {
-            if (this._set.has(c)) this._set.delete(c); else this._set.add(c);
-          } else if (force) this._set.add(c); else this._set.delete(c);
-        },
-        contains(c) { return this._set.has(c); }
-      },
-      appendChild(ch) { this.children.push(ch); return ch; },
-      removeChild(ch) {
-        const idx = this.children.indexOf(ch);
-        if (idx >= 0) this.children.splice(idx, 1);
-        return ch;
-      },
-      addEventListener(ev, fn) {
-        if (!listeners[ev]) listeners[ev] = [];
-        listeners[ev].push(fn);
-      },
-      click() {
-        (listeners.click || []).forEach(fn => fn({ stopPropagation() {}, preventDefault() {} }));
-      },
-      setAttribute() {},
-      getBoundingClientRect() { return { left: 0, top: 0, right: 500, bottom: 500, width: 500, height: 500 }; },
-      querySelector(sel) {
-        if (sel === "tbody") {
-          if (!this._tbody) this._tbody = makeEl2("tbody");
-          return this._tbody;
-        }
-        return makeEl2(sel);
-      },
-      querySelectorAll() { return []; }
-    };
-  }
-  const getEl2 = (id) => {
-    if (!els2[id]) els2[id] = makeEl2(id);
-    return els2[id];
-  };
-
-  const sb2 = {
-    console,
-    setTimeout,
-    clearTimeout,
-    setInterval,
-    clearInterval,
-    TextEncoder,
-    Uint8Array,
-    Buffer,
-    URLSearchParams,
-    navigator: { sendBeacon: () => true },
-    performance: { now: () => 0 },
-    window: {
-      location: { search: "", hash: "", hostname: "localhost" },
-      addEventListener() {},
-      dispatchEvent() {}
-    },
-    localStorage: { getItem: () => null, setItem: () => {} },
-    document: {
-      body: makeEl2("body"),
-      getElementById: (id) => getEl2(id),
-      querySelector: () => makeEl2(),
-      querySelectorAll: () => [],
-      createElement: (tag) => makeEl2(tag),
-      createElementNS: (ns, tag) => makeEl2(tag),
-      addEventListener: () => {}
-    }
-  };
-  vm.createContext(sb2);
+  const { sb: sb2, getEl: getEl2 } = createDomSandbox();
   for (const scriptName of [
     "app.js",
     "solver_api.js",
@@ -2867,9 +2802,212 @@ assert(getEl("equivalentLinesBadge").textContent === "2 Finalist Lines",
            `Feedback snapshot records formatted branch conditions for ${presetKey}: ${JSON.stringify(fbSnap.line_explorer)}`);
   }
 }
-' )NODE";
-    EXPECT_EQ(std::system(cmd.c_str()), 0);
+)NODE"), 0);
+}
+
+TEST(ServerTest, PhotoScannerConsolidatedHelpersInNodeVm) {
+  EXPECT_EQ(RunNodeVmScript(R"NODE(
+const assert = require("assert");
+
+function paintRect(data, w, x0, y0, rw, rh, r, g, b) {
+  for (let y = y0; y < y0 + rh; y++) {
+    for (let x = x0; x < x0 + rw; x++) {
+      const p = (y * w + x) * 4;
+      data[p] = r; data[p + 1] = g; data[p + 2] = b; data[p + 3] = 255;
+    }
   }
+}
+
+function makeSingleBoardImage(w, h, useRedInk) {
+  const data = new Uint8ClampedArray(w * h * 4).fill(255);
+  for (const [hx, hy] of [[160, 20], [24, 96], [290, 96], [160, 172]]) {
+    paintRect(data, w, hx, hy, 8, 8, 20, 20, 20);
+    paintRect(data, w, hx, hy + 16, 8, 8, useRedInk ? 210 : 20, 20, 20);
+    paintRect(data, w, hx, hy + 32, 8, 8, useRedInk ? 210 : 20, 20, 20);
+    paintRect(data, w, hx, hy + 48, 8, 8, 20, 20, 20);
+    paintRect(data, w, hx + 14, hy - 1, 7, 10, 20, 20, 20);
+  }
+  return { width: w, height: h, data };
+}
+
+function makeMultiBoardSheetImage() {
+  const w = 2400, h = 1400; // scale = 2
+  const data = new Uint8ClampedArray(w * h * 4).fill(255);
+  for (const [bx, by] of [[80, 80], [750, 80], [80, 620], [750, 620]]) {
+    for (const [ox, oy] of [[200, 40], [50, 160], [350, 160], [200, 280]]) {
+      paintRect(data, w, bx + ox, by + oy, 12, 12, 220, 25, 25);
+      paintRect(data, w, bx + ox, by + oy + 24, 12, 12, 220, 25, 25);
+    }
+  }
+  return { width: w, height: h, data };
+}
+
+(async () => {
+  const scannerSrc = fs.readFileSync(staticDir + "/photo_scanner.js", "utf8");
+
+  // 1. Standalone execution in Node vm (only photo_scanner.js loaded)
+  const { sb: standalone, getEl: getStandaloneEl } = createDomSandbox();
+  vm.runInContext(scannerSrc, standalone);
+  assert.strictEqual(typeof standalone.openPhotoScanModalWithPdfFile, "function");
+
+  const colorRes = standalone.recognizeBoardFromImageData(makeSingleBoardImage(420, 260, true));
+  assert(colorRes && colorRes.anchors && colorRes.anchors.N && colorRes.anchors.S);
+  const bwRes = standalone.recognizeBoardFromImageData(makeSingleBoardImage(420, 260, false));
+  assert(bwRes && bwRes.anchors && bwRes.anchors.W && bwRes.anchors.E);
+
+  const detectedQuads = standalone.detectAllBoardsInImageData(makeMultiBoardSheetImage());
+  assert.strictEqual(detectedQuads.length, 4);
+  assert(detectedQuads[0].x < detectedQuads[1].x && detectedQuads[0].y < detectedQuads[2].y);
+
+  assert.strictEqual(
+    standalone.formatScannerSuitMap({ S: ["2", "A", "K"], H: [], D: ["T"], C: [] }, false),
+    "S 2AK; H -; D T; C -;"
+  );
+  assert.strictEqual(
+    standalone.formatScannerSuitMap({ S: ["2", "A", "K"], H: [], D: ["T"], C: [] }, true),
+    "S AK2; H -; D T; C -;"
+  );
+  const pbnBoards = standalone.parsePbnBoardsFromText([
+    '[Board "5"]',
+    '[Dealer "N"]',
+    '[Deal "N:2QKA.-.1098.765432 T98.AKQJT.7654.A J765.987654.AK.K 43.32.QJ32.QJT98"]'
+  ].join("\n"));
+  assert.strictEqual(pbnBoards.length, 1);
+  assert(pbnBoards[0].hands.N.startsWith("S 2QKA; H -; D T98;"));
+
+  const linBoards = standalone.parseLinBoardsFromText(
+    "qx|o5|md|3S2QKAHDT98C765432,ST98HAKQJTD7654CA,SJ765H987654DAKCK,|sv|n|"
+  );
+  assert.strictEqual(linBoards.length, 1);
+  assert.strictEqual(linBoards[0].dealer, "N");
+  assert(linBoards[0].hands.S.startsWith("S AKQ2; H -; D T98;"));
+
+  const pdfBytes = new TextEncoder().encode('%PDF-1.4\n[Board "2"]\n[Deal "E:AKQJT98765432... .AKQJT98765432.. ..AKQJT98765432. ...AKQJT98765432"]\n');
+  const pdfExtracted = await standalone.extractPbnBoardsFromPdfBuffer(pdfBytes.buffer);
+  assert.strictEqual(pdfExtracted.length, 1);
+  assert.strictEqual(pdfExtracted[0].board, "2");
+
+  assert.strictEqual(standalone.strainToTrumpCode("SPADES"), "S");
+  assert.strictEqual(standalone.strainToTrumpCode("NOTRUMP"), "NT");
+  assert.strictEqual(standalone.strainToTrumpCode(""), "NT");
+
+  // Zero-arg getTrumpCode sandbox stub must not override strainToTrumpCode
+  const { sb: stubSandbox } = createDomSandbox({ getTrumpCode: () => "S" });
+  vm.runInContext(scannerSrc, stubSandbox);
+  assert.strictEqual(stubSandbox.strainToTrumpCode("HEARTS"), "H");
+  assert.strictEqual(stubSandbox.strainToTrumpCode(""), "NT");
+
+  assert.strictEqual(standalone.normalizeModalSuitToken(" 1♠ "), "1S");
+  assert.strictEqual(standalone.normalizeCallToken("3nt"), "3NT");
+  assert.strictEqual(standalone.normalizeCallToken("dbl"), "X");
+  assert.deepStrictEqual(
+    JSON.parse(JSON.stringify(standalone.parseModalSingleCardToken("10♥"))),
+    { suit: "H", rank: "T", code: "HT" }
+  );
+  getStandaloneEl("scanBiddingInput").value = "P 1♠ X XX";
+  const roundCalls = standalone.parseModalFirstRoundCalls();
+  assert.strictEqual(roundCalls.error, null);
+  assert.strictEqual(roundCalls.calls.length, 4);
+  assert.strictEqual(standalone.getModalSeatRoleInfo("E").getRoleLabel(1), "Declarer");
+  assert.strictEqual(standalone.getModalSeatRoleInfo("E").getRoleLabel(2), "LHO");
+
+  // 2. Multi-script execution (app.js + deal_svg.js + analysis_tabs.js + photo_scanner.js + decision_tree.js)
+  const { sb: full, getEl: getFullEl } = createDomSandbox({
+    emitSentryMetricDistribution() {}, emitSentryMetricCount() {}, reportRuntimeErrorToSentry() {}
+  });
+  for (const script of ["app.js", "deal_svg.js", "analysis_tabs.js", "photo_scanner.js", "decision_tree.js"]) {
+    vm.runInContext(fs.readFileSync(staticDir + "/" + script, "utf8"), full);
+  }
+
+  let suitDelegated = false;
+  const origFormatSuits = full.formatSuitsToHandStr;
+  full.formatSuitsToHandStr = (m, u) => { suitDelegated = true; return origFormatSuits(m, u); };
+  assert.strictEqual(
+    full.formatScannerSuitMap({ S: ["A", "K"], H: [], D: [], C: [] }, false),
+    "S AK; H -; D -; C -;"
+  );
+  assert(suitDelegated);
+
+  assert(full.getTrumpCode.length >= 1);
+  getFullEl("trumpSelect").value = "CLUBS";
+  assert.strictEqual(full.getTrumpCode(), "C");
+  getFullEl("trumpSelect").value = "";
+  assert.strictEqual(full.getTrumpCode(), "S");
+  assert.strictEqual(full.getTrumpCode("DIAMONDS", "NT"), "D");
+  assert.strictEqual(full.strainToTrumpCode(""), "NT");
+  assert.strictEqual(full.strainToTrumpCode("HEARTS"), "H");
+
+  // Stale currentSolveData.declarer_seat must not override getModalSeatRoleInfo
+  vm.runInContext('currentSolveData = { declarer_seat: "W" }; currentDeclarerSeat = "S";', full);
+  const fullRole = full.getModalSeatRoleInfo();
+  assert.strictEqual(fullRole.declSeat, "S");
+  assert.strictEqual(fullRole.lhoSeat, "W");
+  assert.strictEqual(fullRole.dummySeat, "N");
+  assert.strictEqual(fullRole.rhoSeat, "E");
+  assert.strictEqual(fullRole.getRoleLabel(2), "Declarer");
+  assert.strictEqual(fullRole.getRoleLabel(3), "LHO");
+
+  // bindModalTokenControls undo/clear wiring
+  getFullEl("scanBiddingInput").value = "1C 1H X";
+  await getFullEl("scanUndoBidBtn").trigger("click");
+  assert.strictEqual(getFullEl("scanBiddingInput").value, "1C 1H");
+  await getFullEl("scanClearBidsBtn").trigger("click");
+  assert.strictEqual(getFullEl("scanBiddingInput").value, "");
+
+  getFullEl("scanInitialCardsInput").value = "SA SK";
+  await getFullEl("scanUndoCardBtn").trigger("click");
+  assert.strictEqual(getFullEl("scanInitialCardsInput").value, "SA");
+  await getFullEl("scanClearCardsBtn").trigger("click");
+  assert.strictEqual(getFullEl("scanInitialCardsInput").value, "");
+
+  // applyDetectedBoardSelection flag behavior across all 4 modal contexts
+  const pbnHands = pbnBoards[0].hands;
+  vm.runInContext(`
+    scanSourceCanvas = document.createElement("canvas");
+    scanSourceCanvas.width = 1000;
+    scanSourceCanvas.height = 800;
+    detectedBoardBoxes = [
+      { x: 10, y: 20, w: 300, h: 200, boardLabel: "11", pbnHands: ${JSON.stringify(pbnHands)}, pbnDealer: "N" },
+      { x: 340, y: 20, w: 300, h: 200, boardLabel: "12", pbnHands: ${JSON.stringify(pbnHands)}, pbnDealer: "E" }
+    ];
+    lastSelectedBoardLabel = "99";
+    activeDetectedBoardIdx = -1;
+  `, full);
+
+  full.applyDetectedBoardSelection(0, { clearInputsOnSwitch: false, updateLabel: false, viewMode: "fit-and-zoom" });
+  assert.strictEqual(vm.runInContext("lastSelectedBoardLabel", full), "99");
+  assert.strictEqual(vm.runInContext("activeDetectedBoardIdx", full), 0);
+
+  getFullEl("scanBiddingInput").value = "1S";
+  getFullEl("scanInitialCardsInput").value = "HA";
+  full.applyDetectedBoardSelection(1, { clearInputsOnSwitch: true, updateLabel: true, viewMode: "zoom" });
+  assert.strictEqual(getFullEl("scanBiddingInput").value, "");
+  assert.strictEqual(getFullEl("scanInitialCardsInput").value, "");
+  assert.strictEqual(vm.runInContext("lastSelectedBoardLabel", full), "12");
+  const zoomAfterPill = vm.runInContext("cropViewZoom", full);
+
+  vm.runInContext("cropViewZoom = 2.75; cropViewOffsetX = -45;", full);
+  full.applyDetectedBoardSelection(0, { clearInputsOnSwitch: true, updateLabel: true, viewMode: "none" });
+  assert.strictEqual(vm.runInContext("cropViewZoom", full), 2.75);
+  assert.strictEqual(vm.runInContext("cropViewOffsetX", full), -45);
+  assert.strictEqual(vm.runInContext("lastSelectedBoardLabel", full), "11");
+  assert.notStrictEqual(zoomAfterPill, 2.75);
+
+  vm.runInContext("detectedBoardBoxes = [];", full);
+  full.applyDetectedBoardSelection(-1, {
+    clearInputsOnSwitch: false, updateLabel: true, fallbackToPaddedCanvas: true, viewMode: "fit-and-zoom"
+  });
+  const emptyFallback = JSON.parse(vm.runInContext(
+    "JSON.stringify({ idx: activeDetectedBoardIdx, label: lastSelectedBoardLabel, box: cropBox })", full
+  ));
+  assert.strictEqual(emptyFallback.idx, -1);
+  assert.strictEqual(emptyFallback.label, "1");
+  assert.deepStrictEqual(emptyFallback.box, { x: 60, y: 48, w: 880, h: 704 });
+})().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
+)NODE"), 0);
 }
 
 TEST(ServerTest, SolveJsonFinalistOutOfSampleEval) {
@@ -2965,16 +3103,8 @@ TEST(ServerTest, SolveJsonProgressiveSearch) {
 }
 
 TEST(ServerTest, BrandedFeedbackSentryReleasesAndStorageKeys) {
-  if (std::system("command -v node >/dev/null 2>&1") != 0) {
-    return;
-  }
-  std::string cmd = R"NODE(node -e '
+  EXPECT_EQ(RunNodeVmScript(R"NODE(
 (async () => {
-  const fs = require("fs");
-  const vm = require("vm");
-  const staticDir = process.cwd().endsWith("/build")
-    ? "../web/static"
-    : "web/static";
   const assert = (cond, msg) => {
     if (!cond) {
       console.error("Assertion failed:", msg);
@@ -2992,41 +3122,7 @@ TEST(ServerTest, BrandedFeedbackSentryReleasesAndStorageKeys) {
     };
   }
 
-  function makeEl(id = "") {
-    const listeners = {};
-    return {
-      id,
-      value: "",
-      checked: true,
-      disabled: false,
-      textContent: "",
-      className: "",
-      style: { width: "", props: {}, setProperty(k, v) { this.props[k] = v; } },
-      classList: {
-        _set: new Set(["hidden"]),
-        add(...c) { c.forEach(x => this._set.add(x)); },
-        remove(...c) { c.forEach(x => this._set.delete(x)); },
-        toggle(c, f) {
-          if (f === undefined) {
-            if (this._set.has(c)) this._set.delete(c); else this._set.add(c);
-          } else if (f) this._set.add(c); else this._set.delete(c);
-        },
-        contains(c) { return this._set.has(c); }
-      },
-      focus() {},
-      querySelectorAll() { return []; },
-      getBoundingClientRect() { return { width: 800, height: 600 }; },
-      addEventListener(ev, fn) {
-        listeners[ev] = listeners[ev] || [];
-        listeners[ev].push(fn);
-      },
-      async trigger(ev, eventObj = {}) {
-        for (const fn of (listeners[ev] || [])) {
-          await fn(eventObj);
-        }
-      }
-    };
-  }
+  const makeEl = (id = "") => createMockElement(id, { initialClasses: ["hidden"] });
 
   // 1. Test telemetry_and_help.js unstamped ('dev') + legacy storage fallbacks
   const telemetrySrc = fs.readFileSync(
@@ -3245,38 +3341,13 @@ TEST(ServerTest, BrandedFeedbackSentryReleasesAndStorageKeys) {
   // 4. Test app.js panel width legacy fallback read and bridge_high_line_* write
   const appSrc = fs.readFileSync(staticDir + "/app.js", "utf8");
   const panelStore = makeStorage({ bridge_deal_setup_panel_width: "42%" });
-  const appEls = {};
-  const getAppEl = (id) => {
-    if (!appEls[id]) appEls[id] = makeEl(id);
-    return appEls[id];
-  };
-  getAppEl("gridContainer").getBoundingClientRect = () => ({ width: 1000, height: 600 });
-  getAppEl("dealSetupPanel").getBoundingClientRect = () => ({ width: 420, height: 600 });
-  getAppEl("panelResizer").getBoundingClientRect = () => ({ width: 14, height: 600 });
-  const appSandbox = {
-    console,
+  const { sb: appSandbox, getEl: getAppEl } = createDomSandbox({
     setTimeout: () => 0,
     clearTimeout: () => {},
     setInterval: () => 0,
     clearInterval: () => {},
-    performance: { now: () => 0 },
     localStorage: panelStore,
-    URLSearchParams,
     Event: class { constructor(t) { this.type = t; } },
-    window: {
-      location: { search: "", hash: "" },
-      addEventListener: () => {},
-      dispatchEvent: () => {}
-    },
-    document: {
-      body: makeEl("body"),
-      getElementById: getAppEl,
-      querySelector: () => makeEl(),
-      querySelectorAll: () => [],
-      createElement: (tag) => makeEl(tag),
-      createElementNS: (ns, tag) => makeEl(tag),
-      addEventListener: () => {}
-    },
     updateDealSvg: () => {},
     updateProposeLineBarUI: () => {},
     updateLeadStat: () => {},
@@ -3287,8 +3358,10 @@ TEST(ServerTest, BrandedFeedbackSentryReleasesAndStorageKeys) {
     getTrumpCode: () => "S",
     extractTrickString: () => "",
     tokenizeTrick: () => []
-  };
-  vm.createContext(appSandbox);
+  }, { initialClasses: ["hidden"] });
+  getAppEl("gridContainer").getBoundingClientRect = () => ({ width: 1000, height: 600 });
+  getAppEl("dealSetupPanel").getBoundingClientRect = () => ({ width: 420, height: 600 });
+  getAppEl("panelResizer").getBoundingClientRect = () => ({ width: 14, height: 600 });
   vm.runInContext(appSrc, appSandbox);
   assert(getAppEl("dealSetupPanel").style.width === "42%",
          "Panel width restored from legacy bridge_deal_setup_panel_width");
@@ -3303,6 +3376,5 @@ TEST(ServerTest, BrandedFeedbackSentryReleasesAndStorageKeys) {
   console.error(e);
   process.exit(1);
 });
-' )NODE";
-  EXPECT_EQ(std::system(cmd.c_str()), 0);
+)NODE"), 0);
 }
