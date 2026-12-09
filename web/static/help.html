@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
   <meta name="theme-color" content="#0b1120">
-  <title>Help &amp; Strategy Guide — Bridge High Line Solver</title>
+  <title>Help &amp; Strategy Guide — Bridge High Line</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body class="help-page-body">
@@ -318,6 +318,9 @@
         }
         if (helpPageTitle && helpTopicTitles[target]) {
           helpPageTitle.textContent = helpTopicTitles[target];
+        }
+        if (helpTopicTitles[target]) {
+          document.title = `${helpTopicTitles[target]} — Bridge High Line`;
         }
         if (helpPageContent) {
           helpPageContent.innerHTML = helpTopicsHtml[target] || '<p>No content available.</p>';

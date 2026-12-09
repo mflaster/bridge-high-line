@@ -56,6 +56,42 @@ let activeLoadedFileInfo = null;
 let pendingModalFileInfo = null;
 const sessionCustomHands = [];
 
+function updateDocumentTitle(label = null) {
+  if (typeof document === 'undefined') return;
+  const clean = label ? String(label).trim() : '';
+  document.title = clean
+    ? `${clean} — Bridge High Line`
+    : 'Bridge High Line Solver & Decision Tree Explorer';
+}
+
+function getActiveDealDisplayTitle() {
+  if (presetSelect && presetSelect.value) {
+    const key = presetSelect.value;
+    if (PRESETS && PRESETS[key] && PRESETS[key].name) {
+      return PRESETS[key].name;
+    }
+    const customEntry = sessionCustomHands.find(h => h.key === key);
+    if (customEntry && customEntry.label) {
+      return customEntry.label;
+    }
+    if (presetSelect.selectedIndex >= 0 &&
+        presetSelect.options[presetSelect.selectedIndex]) {
+      return presetSelect.options[presetSelect.selectedIndex].textContent || '';
+    }
+  }
+  if (loadedHandSource) {
+    const fName = loadedHandSource.fileName || loadedHandSource.file_name || '';
+    const bLbl = loadedHandSource.boardLabel || loadedHandSource.board_label || '';
+    if (fName && bLbl) return `Hand ${bLbl} from ${fName}`;
+    if (fName) return fName;
+  }
+  return '';
+}
+
+function updateDocumentTitleForActiveDeal() {
+  updateDocumentTitle(getActiveDealDisplayTitle());
+}
+
 function formatCleanBoardLabel(rawBoard) {
   if (rawBoard === null || rawBoard === undefined || rawBoard === '') return '1';
   const str = String(rawBoard).trim();
@@ -147,6 +183,7 @@ function registerSessionCustomHand(sourceObj) {
 
   loadedHandSource = source;
   renderHandSelectorOptions(key);
+  updateDocumentTitle(label);
 }
 
 function updateActiveSessionCustomHandState() {
@@ -213,6 +250,7 @@ function applySessionCustomHand(entry) {
   if (wHcpHighEl) wHcpHighEl.value = s.wHcpHigh || '';
 
   updateDealSvg();
+  updateDocumentTitle(entry.label);
 }
 const statFailure = document.getElementById('statFailure');
 const statActual = document.getElementById('statActual');
@@ -939,14 +977,14 @@ let PRESETS = {
 };
 
 
-async function fetchPresets() {
+async function fetchPresets(skipAutoLoad = false) {
   try {
     const res = await fetch('/api/presets', { cache: 'no-cache' });
     if (res.ok) {
       const loaded = await res.json();
       if (loaded && typeof loaded === 'object' && Object.keys(loaded).length > 0) {
         PRESETS = loaded;
-        populatePresetSelect();
+        populatePresetSelect(skipAutoLoad);
         return;
       }
     }
@@ -959,7 +997,7 @@ async function fetchPresets() {
       const loaded = await res.json();
       if (loaded && typeof loaded === 'object' && Object.keys(loaded).length > 0) {
         PRESETS = loaded;
-        populatePresetSelect();
+        populatePresetSelect(skipAutoLoad);
         ensureBackendMode();
         return;
       }
@@ -1012,10 +1050,10 @@ function renderHandSelectorOptions(selectedVal) {
   }
 }
 
-function populatePresetSelect() {
+function populatePresetSelect(skipAutoLoad = false) {
   if (!presetSelect) return;
   renderHandSelectorOptions();
-  if (presetSelect.value && PRESETS[presetSelect.value]) {
+  if (!skipAutoLoad && presetSelect.value && PRESETS[presetSelect.value]) {
     loadPreset(presetSelect.value);
   }
 }
@@ -1494,6 +1532,7 @@ function loadPreset(key, isInitialLoad = false) {
   }
 
   updateDealSvg();
+  updateDocumentTitle(p.name || key);
   if (!isInitialLoad) {
     emitSentryMetricCount('hand_loaded', 1, {
       load_type: 'preset',
@@ -1531,6 +1570,9 @@ const FULL_IMPORT_ACCEPT =
   'image/*,.pdf,application/pdf,.pbn,.lin,.txt,.deal';
 
 const SAMPLE_CLUB_SHEET_PBN = [
+  '[Event "Bridge High Line Sample Club Sheet"]',
+  '[Site "Bridge High Line"]',
+  '[Generator "Bridge High Line"]',
   '[Board "1"]',
   '[Dealer "N"]',
   '[Declarer "S"]',
@@ -1631,8 +1673,15 @@ function looksLikePlainDealText(text) {
 function handlePastedDealText(rawText, sourceLabel = 'pasted_hand') {
   const trimmed = (rawText || '').trim();
   if (!trimmed) {
-    setImportModalError('Paste a PBN deal, BBO link / .lin string, or deal text first.');
+    setImportModalError('Paste a Bridge High Line deal link, PBN deal, BBO link / .lin string, or deal text first.');
     return false;
+  }
+
+  const parsedDealLink = parseDealLinkFromText(trimmed);
+  if (parsedDealLink) {
+    closeImportHandModal();
+    applyParsedDealLink(parsedDealLink, sourceLabel, false);
+    return true;
   }
 
   const pbnBoards = typeof parsePbnBoardsFromText === 'function'
@@ -1677,7 +1726,7 @@ function handlePastedDealText(rawText, sourceLabel = 'pasted_hand') {
   }
 
   setImportModalError(
-    'Could not recognize pasted format. Try PBN ([Deal "..."]), a BBO Handviewer URL / .lin string, or key-value text (north = S AQ...).'
+    'Could not recognize pasted format. Try a Bridge High Line link (?preset=... or custom deal URL), PBN ([Deal "..."]), a BBO Handviewer URL / .lin string, or key-value text (north = S AQ...).'
   );
   return false;
 }
@@ -1847,7 +1896,7 @@ if (importSampleSheetBtn) {
     if (sampleBoards.length > 0) {
       closeImportHandModal();
       pendingModalFileInfo = {
-        fileName: 'sample_club_sheet.pbn',
+        fileName: 'Bridge High Line Sample Sheet.pbn',
         fileFormat: 'pbn',
         loadType: 'sample_sheet'
       };
@@ -3210,15 +3259,466 @@ function setStatus(type, msg, timeStr = '', progress = null) {
 }
 
 
+// ============================================================================
+// Stateless Deal Links, Branded PBN Copy & Clipboard Helpers
+// ============================================================================
+
+const copyDealLinkBtn = document.getElementById('copyDealLinkBtn');
+const copyDealPbnBtn = document.getElementById('copyDealPbnBtn');
+
+function formatHandToCompactParam(handStr) {
+  if (!handStr || !String(handStr).trim()) return '';
+  const suits = parseHandToSuits(String(handStr));
+  const parts = ['S', 'H', 'D', 'C'].map(s =>
+    (suits[s] || '').replace(/10/g, 'T').replace(/-/g, '').toUpperCase()
+  );
+  if (parts.every(p => p.length === 0)) return '';
+  return parts.join('.');
+}
+
+function parseCompactHandParam(raw) {
+  if (!raw || !String(raw).trim()) return '';
+  const cleaned = String(raw).trim();
+  const dotParts = cleaned.split('.');
+  if (dotParts.length === 4) {
+    const suitKeys = ['S', 'H', 'D', 'C'];
+    const nonEmpty = dotParts.some(p => p.replace(/-/g, '').trim().length > 0);
+    if (!nonEmpty) return '';
+    return suitKeys.map((sk, idx) => {
+      const ranks = (dotParts[idx] || '').replace(/10/g, 'T').replace(/-/g, '').toUpperCase();
+      return `${sk} ${ranks.length > 0 ? ranks : '-'};`;
+    }).join(' ');
+  }
+  const suits = parseHandToSuits(cleaned);
+  const nonEmpty = ['S', 'H', 'D', 'C'].some(sk => (suits[sk] || '').length > 0);
+  if (!nonEmpty) return '';
+  return ['S', 'H', 'D', 'C'].map(sk => {
+    const ranks = (suits[sk] || '').replace(/10/g, 'T').replace(/-/g, '').toUpperCase();
+    return `${sk} ${ranks.length > 0 ? ranks : '-'};`;
+  }).join(' ');
+}
+
+function formatUnknownToCompactParam(unknownStr) {
+  if (!unknownStr || !String(unknownStr).trim()) return '';
+  const suits = parseHandToSuits(String(unknownStr));
+  const parts = ['S', 'H', 'D', 'C'].map(s =>
+    (suits[s] || '').replace(/10/g, 'T').replace(/-/g, '')
+  );
+  if (parts.every(p => p.length === 0)) return '';
+  return parts.join('.');
+}
+
+function parseCompactUnknownParam(raw) {
+  if (!raw || !String(raw).trim()) return '';
+  const cleaned = String(raw).trim();
+  const dotParts = cleaned.split('.');
+  if (dotParts.length === 4) {
+    const suitKeys = ['S', 'H', 'D', 'C'];
+    const chunks = [];
+    suitKeys.forEach((sk, idx) => {
+      const ranks = (dotParts[idx] || '').replace(/10/g, 'T').replace(/-/g, '').trim();
+      if (ranks.length > 0) {
+        chunks.push(`${sk} ${ranks}`);
+      }
+    });
+    return chunks.join(' ');
+  }
+  return cleaned;
+}
+
+function formatTrumpParam(trumpVal) {
+  switch ((trumpVal || '').toUpperCase()) {
+    case 'SPADES': return 'S';
+    case 'HEARTS': return 'H';
+    case 'DIAMONDS': return 'D';
+    case 'CLUBS': return 'C';
+    case 'NOTRUMP': return 'NT';
+    default: return 'S';
+  }
+}
+
+function normalizeTrumpParam(raw) {
+  if (!raw) return null;
+  const u = String(raw).trim().toUpperCase();
+  if (u === 'S' || u === 'SPADES' || u === 'SPADE') return 'SPADES';
+  if (u === 'H' || u === 'HEARTS' || u === 'HEART') return 'HEARTS';
+  if (u === 'D' || u === 'DIAMONDS' || u === 'DIAMOND') return 'DIAMONDS';
+  if (u === 'C' || u === 'CLUBS' || u === 'CLUB') return 'CLUBS';
+  if (u === 'N' || u === 'NT' || u === 'NOTRUMP') return 'NOTRUMP';
+  return null;
+}
+
+function formatLeaderParam(leaderVal) {
+  const u = (leaderVal || '').toUpperCase();
+  if (u.startsWith('N')) return 'N';
+  if (u.startsWith('E')) return 'E';
+  if (u.startsWith('S')) return 'S';
+  if (u.startsWith('W')) return 'W';
+  return 'N';
+}
+
+function normalizeLeaderParam(raw) {
+  if (!raw) return null;
+  const u = String(raw).trim().toUpperCase();
+  if (u === 'N' || u === 'NORTH') return 'NORTH';
+  if (u === 'E' || u === 'EAST') return 'EAST';
+  if (u === 'S' || u === 'SOUTH') return 'SOUTH';
+  if (u === 'W' || u === 'WEST') return 'WEST';
+  return null;
+}
+
+function normalizeDeclarerParam(raw) {
+  if (!raw) return null;
+  const u = String(raw).trim().toUpperCase().charAt(0);
+  return ['N', 'E', 'S', 'W'].includes(u) ? u : null;
+}
+
+function isCurrentDealMatchingPreset(key) {
+  if (!key || !PRESETS || !PRESETS[key]) return false;
+  const p = PRESETS[key];
+  if (formatHandToCompactParam(inputNorth ? inputNorth.value : '') !==
+      formatHandToCompactParam(p.north || '')) return false;
+  if (formatHandToCompactParam(inputEast ? inputEast.value : '') !==
+      formatHandToCompactParam(p.east || '')) return false;
+  if (formatHandToCompactParam(inputSouth ? inputSouth.value : '') !==
+      formatHandToCompactParam(p.south || '')) return false;
+  if (formatHandToCompactParam(inputWest ? inputWest.value : '') !==
+      formatHandToCompactParam(p.west || '')) return false;
+  if (formatUnknownToCompactParam(inputUnknownCards ? inputUnknownCards.value : '') !==
+      formatUnknownToCompactParam(p.unknown_cards || '')) return false;
+  if ((trumpSelect ? trumpSelect.value : '') !== (p.trump || '')) return false;
+  if ((leaderSelect ? leaderSelect.value : '') !== (p.leader || '')) return false;
+  if (String(targetTricks ? targetTricks.value : '').trim() !== String(p.target)) return false;
+  if ((currentDeclarerSeat || 'N') !== 'N') return false;
+  const activeTrick = (typeof getActiveInitialCurTrick === 'function')
+    ? getActiveInitialCurTrick()
+    : (Array.isArray(presetCurTrick) ? presetCurTrick : []);
+  const presetTrick = Array.isArray(p.cur_trick)
+    ? p.cur_trick.map(c => String(c || '').trim().toUpperCase())
+    : [];
+  if (activeTrick.join(',') !== presetTrick.join(',')) return false;
+  return true;
+}
+
+function getBaseShareUrl() {
+  const origin = window.location.origin && window.location.origin !== 'null'
+    ? window.location.origin
+    : 'https://mflaster.github.io';
+  const pathname = window.location.pathname || '/';
+  return `${origin}${pathname}`;
+}
+
+function buildShareableDealUrl() {
+  const base = getBaseShareUrl();
+  const selectedKey = presetSelect ? presetSelect.value : '';
+  if (selectedKey && isCurrentDealMatchingPreset(selectedKey)) {
+    return `${base}?preset=${encodeURIComponent(selectedKey)}`;
+  }
+
+  const params = new URLSearchParams();
+  const nCompact = formatHandToCompactParam(inputNorth ? inputNorth.value : '');
+  const eCompact = formatHandToCompactParam(inputEast ? inputEast.value : '');
+  const sCompact = formatHandToCompactParam(inputSouth ? inputSouth.value : '');
+  const wCompact = formatHandToCompactParam(inputWest ? inputWest.value : '');
+  const uCompact = formatUnknownToCompactParam(inputUnknownCards ? inputUnknownCards.value : '');
+
+  if (nCompact) params.set('n', nCompact);
+  if (eCompact) params.set('e', eCompact);
+  if (sCompact) params.set('s', sCompact);
+  if (wCompact) params.set('w', wCompact);
+  if (uCompact) params.set('u', uCompact);
+  if (trumpSelect && trumpSelect.value) {
+    params.set('trump', formatTrumpParam(trumpSelect.value));
+  }
+  if (leaderSelect && leaderSelect.value) {
+    params.set('leader', formatLeaderParam(leaderSelect.value));
+  }
+  if (targetTricks && String(targetTricks.value).trim()) {
+    params.set('target', String(targetTricks.value).trim());
+  }
+  params.set('declarer', currentDeclarerSeat || 'N');
+
+  const activeTrick = (typeof getActiveInitialCurTrick === 'function')
+    ? getActiveInitialCurTrick()
+    : (Array.isArray(presetCurTrick) ? presetCurTrick : []);
+  if (activeTrick.length > 0) {
+    params.set('trick', activeTrick.join(','));
+  }
+
+  const customEntry = selectedKey
+    ? sessionCustomHands.find(h => h.key === selectedKey)
+    : null;
+  if (customEntry && customEntry.label) {
+    params.set('name', customEntry.label);
+  }
+
+  return `${base}?${params.toString()}`;
+}
+
+function parseDealLinkFromSearchParams(params) {
+  if (!params) return null;
+  if (params.has('lin')) return null;
+
+  const presetKey = params.get('preset');
+  if (presetKey && PRESETS && PRESETS[presetKey]) {
+    return { type: 'preset', presetKey };
+  }
+
+  const hasHandParam = ['n', 'e', 's', 'w', 'u'].some(k => {
+    const val = params.get(k);
+    return val !== null && val.trim().length > 0;
+  });
+  if (!hasHandParam) return null;
+
+  const hasDealMeta = ['trump', 'leader', 'target', 'declarer', 'trick', 'u', 'name'].some(
+    k => params.has(k)
+  );
+  const hasDotHand = ['n', 'e', 's', 'w'].some(k => {
+    const val = params.get(k) || '';
+    return val.split('.').length === 4;
+  });
+  if (!hasDealMeta && !hasDotHand) return null;
+
+  const trickRaw = params.get('trick') || params.get('cur_trick') || '';
+  const curTrick = trickRaw
+    ? trickRaw.split(/[\s,]+/).map(c => c.trim().toUpperCase()).filter(Boolean)
+    : [];
+
+  return {
+    type: 'custom',
+    north: parseCompactHandParam(params.get('n') || ''),
+    east: parseCompactHandParam(params.get('e') || ''),
+    south: parseCompactHandParam(params.get('s') || ''),
+    west: parseCompactHandParam(params.get('w') || ''),
+    unknown_cards: parseCompactUnknownParam(params.get('u') || params.get('unknown') || ''),
+    trump: normalizeTrumpParam(params.get('trump')),
+    leader: normalizeLeaderParam(params.get('leader')),
+    target: params.get('target') ? parseInt(params.get('target'), 10) : null,
+    declarer: normalizeDeclarerParam(params.get('declarer')) || 'N',
+    cur_trick: curTrick,
+    name: (params.get('name') || '').trim()
+  };
+}
+
+function parseDealLinkFromText(rawText) {
+  if (!rawText) return null;
+  const trimmed = String(rawText).trim();
+  if (!trimmed || trimmed.includes('\n')) return null;
+  if (/handviewer\.html|bridgebase\.com/i.test(trimmed)) return null;
+  const qIdx = trimmed.indexOf('?');
+  if (qIdx === -1) return null;
+  try {
+    const queryPart = trimmed.slice(qIdx + 1).split(/[#\s]/)[0];
+    const params = new URLSearchParams(queryPart);
+    return parseDealLinkFromSearchParams(params);
+  } catch (_) {
+    return null;
+  }
+}
+
+function applyParsedDealLink(parsed, fallbackLabel = 'Shared Deal', isInitialLoad = false) {
+  if (!parsed) return false;
+  if (parsed.type === 'preset' && parsed.presetKey && PRESETS[parsed.presetKey]) {
+    if (presetSelect) {
+      renderHandSelectorOptions(parsed.presetKey);
+    }
+    loadPreset(parsed.presetKey, isInitialLoad);
+    if (!isInitialLoad) {
+      setStatus('idle', `Loaded preset "${PRESETS[parsed.presetKey].name || parsed.presetKey}" from Bridge High Line link.`);
+    }
+    return true;
+  }
+
+  if (parsed.type === 'custom') {
+    loadedBoardHands = null;
+    loadedActualDeal = null;
+    loadedFirstRoundCalls = [];
+    importedBiddingReqs = { E: [], W: [] };
+    importedSuitVoids = { E: new Set(), W: new Set() };
+    presetCurTrick = Array.isArray(parsed.cur_trick) ? parsed.cur_trick.slice() : [];
+    clearPanels();
+
+    if (inputNorth) inputNorth.value = parsed.north || '';
+    if (inputEast) inputEast.value = parsed.east || '';
+    if (inputSouth) inputSouth.value = parsed.south || '';
+    if (inputWest) inputWest.value = parsed.west || '';
+    if (inputUnknownCards) inputUnknownCards.value = parsed.unknown_cards || '';
+    if (trumpSelect && parsed.trump) trumpSelect.value = parsed.trump;
+    if (leaderSelect && parsed.leader) leaderSelect.value = parsed.leader;
+    if (targetTricks && parsed.target !== null && !isNaN(parsed.target)) {
+      targetTricks.value = String(parsed.target);
+    }
+
+    const declSeat = parsed.declarer || 'N';
+    updateDeclarerBarUI(declSeat);
+
+    const dealLabel = parsed.name || fallbackLabel || 'Shared Deal';
+    const key = `custom:shared:${dealLabel}`;
+    const source = {
+      fileName: dealLabel,
+      boardLabel: '1',
+      fileFormat: 'url',
+      loadType: 'deal_link',
+      file_name: dealLabel,
+      board_label: '1',
+      file_format: 'url',
+      load_type: 'deal_link'
+    };
+    const entry = {
+      key,
+      label: dealLabel,
+      source,
+      state: captureCurrentDealState()
+    };
+    const existingIdx = sessionCustomHands.findIndex(h => h.key === key);
+    if (existingIdx >= 0) {
+      sessionCustomHands[existingIdx] = entry;
+    } else {
+      sessionCustomHands.push(entry);
+    }
+    loadedHandSource = source;
+    renderHandSelectorOptions(key);
+    updateDealSvg();
+    updateDocumentTitle(dealLabel);
+    setStatus('idle', `Loaded "${dealLabel}" from Bridge High Line link. Click "Solve Deal" to analyze.`);
+    return true;
+  }
+  return false;
+}
+
+function formatHandToPbnToken(handStr) {
+  const suits = parseHandToSuits(String(handStr || ''));
+  return ['S', 'H', 'D', 'C']
+    .map(s => (suits[s] || '').replace(/10/g, 'T').replace(/-/g, '').toUpperCase())
+    .join('.');
+}
+
+function buildCurrentDealPbn() {
+  const nVal = inputNorth ? inputNorth.value.trim() : '';
+  const eVal = inputEast ? inputEast.value.trim() : '';
+  const sVal = inputSouth ? inputSouth.value.trim() : '';
+  const wVal = inputWest ? inputWest.value.trim() : '';
+  const declSeat = currentDeclarerSeat || 'N';
+
+  let compassHands;
+  if (loadedActualDeal &&
+      formatHandToCompactParam(nVal) === formatHandToCompactParam(loadedActualDeal.N || '') &&
+      formatHandToCompactParam(sVal) === formatHandToCompactParam(loadedActualDeal.S || '')) {
+    compassHands = getTableCompassDealHands(loadedActualDeal, declSeat);
+  } else {
+    compassHands = getTableCompassDealHands(
+      { N: nVal, E: eVal, S: sVal, W: wVal },
+      declSeat
+    );
+  }
+
+  const eventName = (getActiveDealDisplayTitle() || 'Bridge High Line Deal').replace(/"/g, "'");
+  const boardNum = (loadedHandSource && (loadedHandSource.boardLabel || loadedHandSource.board_label))
+    ? String(loadedHandSource.boardLabel || loadedHandSource.board_label).replace(/"/g, "'")
+    : '1';
+  const targetVal = targetTricks ? parseInt(targetTricks.value, 10) : NaN;
+  const strainCode = formatTrumpParam(trumpSelect ? trumpSelect.value : 'SPADES');
+
+  const lines = [
+    `[Event "${eventName}"]`,
+    '[Site "Bridge High Line"]',
+    '[Generator "Bridge High Line"]',
+    `[Board "${boardNum}"]`,
+    `[Dealer "${declSeat}"]`,
+    `[Declarer "${declSeat}"]`
+  ];
+  if (!isNaN(targetVal) && targetVal >= 7 && targetVal <= 13) {
+    lines.push(`[Contract "${targetVal - 6}${strainCode}"]`);
+  }
+  const dealStr = ['N', 'E', 'S', 'W']
+    .map(st => formatHandToPbnToken(compassHands[st]))
+    .join(' ');
+  lines.push(`[Deal "N:${dealStr}"]`);
+  return lines.join('\n');
+}
+
+async function copyTextToClipboard(text) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (_) {
+      // Fall back to hidden textarea when clipboard API is restricted
+    }
+  }
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.top = '-9999px';
+    textarea.style.left = '-9999px';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.focus();
+    textarea.select();
+    textarea.setSelectionRange(0, text.length);
+    const ok = typeof document.execCommand === 'function' && document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return Boolean(ok);
+  } catch (_) {
+    return false;
+  }
+}
+
+function flashCopyButtonLabel(btn, copiedText) {
+  if (!btn) return;
+  if (!btn.dataset.origLabel) {
+    btn.dataset.origLabel = btn.textContent;
+  }
+  btn.textContent = copiedText;
+  if (btn._copyResetTimer) clearTimeout(btn._copyResetTimer);
+  btn._copyResetTimer = setTimeout(() => {
+    btn.textContent = btn.dataset.origLabel || btn.textContent;
+  }, 1500);
+}
+
+if (copyDealLinkBtn) {
+  copyDealLinkBtn.addEventListener('click', async () => {
+    const url = buildShareableDealUrl();
+    const ok = await copyTextToClipboard(url);
+    if (ok) {
+      flashCopyButtonLabel(copyDealLinkBtn, '✓ Link Copied');
+      setStatus('success', 'Copied Bridge High Line deal link to clipboard.');
+    } else {
+      setStatus('error', 'Could not copy deal link to clipboard.');
+    }
+  });
+}
+
+if (copyDealPbnBtn) {
+  copyDealPbnBtn.addEventListener('click', async () => {
+    const pbn = buildCurrentDealPbn();
+    const ok = await copyTextToClipboard(pbn);
+    if (ok) {
+      flashCopyButtonLabel(copyDealPbnBtn, '✓ PBN Copied');
+      setStatus('success', 'Copied Bridge High Line PBN to clipboard.');
+    } else {
+      setStatus('error', 'Could not copy PBN to clipboard.');
+    }
+  });
+}
+
+
 document.addEventListener('DOMContentLoaded', () => {
   if (typeof window !== 'undefined') {
     window.setStatus = setStatus;
     window.openFeedbackModal = openFeedbackModal;
     window.submitSentryFeedback = submitSentryFeedback;
     window.initWasmWorker = initWasmWorker;
+    window.buildShareableDealUrl = buildShareableDealUrl;
+    window.buildCurrentDealPbn = buildCurrentDealPbn;
+    window.copyTextToClipboard = copyTextToClipboard;
+    window.parseDealLinkFromText = parseDealLinkFromText;
   }
 
-  const urlHelpParam = new URLSearchParams(window.location.search).get('help');
+  const urlParams = new URLSearchParams(window.location.search);
+  const urlHelpParam = urlParams.get('help');
   if (window.location.hash === '#how-it-works') {
     openHelpModal('strategy');
   } else if (window.location.hash.startsWith('#help=')) {
@@ -3228,11 +3728,15 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Initial UI Render & Fetch Presets
-  fetchPresets().then(() => {
-    if (presetSelect && presetSelect.value) {
+  fetchPresets(true).then(() => {
+    const parsedUrlDeal = parseDealLinkFromSearchParams(urlParams);
+    if (parsedUrlDeal) {
+      applyParsedDealLink(parsedUrlDeal, 'Shared Deal', true);
+    } else if (presetSelect && presetSelect.value) {
       loadPreset(presetSelect.value, true);
     } else {
       updateDealSvg();
+      updateDocumentTitleForActiveDeal();
     }
   });
 });
