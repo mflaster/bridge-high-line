@@ -3306,3 +3306,54 @@ TEST(ServerTest, BrandedFeedbackSentryReleasesAndStorageKeys) {
 ' )NODE";
   EXPECT_EQ(std::system(cmd.c_str()), 0);
 }
+
+TEST(ServerTest, WebServerSolveJsonFourHand52CardAndUnmakeable) {
+  WebServer engine("127.0.0.1", 0);
+
+  // 52-card actual_deal from hand_6_261014 (SPADES, EAST on lead, cur_trick HA).
+  nlohmann::json req_make;
+  req_make["hands"]["N"] = "S AJ8765; H J85; D -; C KJ86;";
+  req_make["hands"]["E"] = "S Q3; H AKQ; D KJ96; C 7543;";
+  req_make["hands"]["S"] = "S KT9; H 93; D AQ853; C AQ9;";
+  req_make["hands"]["W"] = "S 42; H T7642; D T742; C T2;";
+  req_make["trump"] = "SPADES";
+  req_make["leader"] = "EAST";
+  req_make["cur_trick"] = nlohmann::json::array({"HA"});
+  req_make["min_tricks"] = 11;
+
+  int status_make = 0;
+  std::string body_make = engine.SolveJson(req_make.dump(), &status_make);
+  ASSERT_EQ(status_make, 200);
+  nlohmann::json res_make = nlohmann::json::parse(body_make);
+  ASSERT_TRUE(res_make["success"] == true);
+  EXPECT_EQ(res_make["total_boards"], 1);
+  EXPECT_EQ(res_make["success_boards"], 1);
+  EXPECT_EQ(res_make["failure_boards"], 0);
+  EXPECT_EQ(res_make["covered_boards"], 1);
+  EXPECT_GE(res_make["tricks_won"].get<int>(), 11);
+  EXPECT_FALSE(res_make.contains("distribution_summary"));
+  ASSERT_TRUE(res_make.contains("tree"));
+  ASSERT_TRUE(res_make["tree"].contains("id"));
+
+  // Unmakeable 52-card four-hand deal with empty cur_trick.
+  nlohmann::json req_fail = req_make;
+  req_fail.erase("cur_trick");
+  req_fail["min_tricks"] = 13;
+
+  int status_fail = 0;
+  std::string body_fail = engine.SolveJson(req_fail.dump(), &status_fail);
+  ASSERT_EQ(status_fail, 200);
+  nlohmann::json res_fail = nlohmann::json::parse(body_fail);
+  ASSERT_TRUE(res_fail["success"] == true);
+  EXPECT_EQ(res_fail["total_boards"], 1);
+  EXPECT_EQ(res_fail["success_boards"], 0);
+  EXPECT_EQ(res_fail["failure_boards"], 1);
+  EXPECT_EQ(res_fail["covered_boards"], 0);
+  EXPECT_LT(res_fail["tricks_won"].get<int>(), 13);
+  EXPECT_FALSE(res_fail.contains("distribution_summary"));
+  ASSERT_TRUE(res_fail.contains("tree"));
+  ASSERT_TRUE(res_fail["tree"].contains("id"));
+  EXPECT_EQ(res_fail["sample_hands"].size(), 0u);
+  EXPECT_EQ(res_fail["failure_sample_hands"].size(), 1u);
+}
+

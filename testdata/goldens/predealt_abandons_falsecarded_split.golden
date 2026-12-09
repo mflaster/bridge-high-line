@@ -1,0 +1,110 @@
+# Setup: SetPredealtBoards: abandons falsecarded CT split while preserving E discard condition
+# Hand 0: S AJ82; H -; D -; C K6;
+# Hand 1: 
+# Hand 2: S KT9; H -; D -; C AQ2;
+# Hand 3: 
+# Unknown cards: S Q765; H -; D 543; C T8754;
+# Trump: S
+Line 1:
+Covers 12/14 (85.7%) [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+Cross-Hand Deal Set Summary Report
+Total Deals: 12
+Invariant Rules for 6 card ending:
+  - hand 1 length in C is always 3 (holds: 86%, success when holds: 100%)
+  - hand 1 length in C is between 0 and 3 (holds: 86%, success when holds: 100%)
+  - ShortestLength(C) >= 2 (holds: 86%, success when holds: 100%)
+  - the hand with the SQ also has at most 1 D (holds: 86%, success when holds: 100%)
+  - the hand with the CT also has at most 2 S (holds: 86%, success when holds: 100%)
+Example Play (Board 4):
+  #1 (S) SK* S5 S2 S7
+  #2 (S) ST S6 SA* SQ
+  #3 (N) C6 C4 CQ* C7
+  #4 (S) C2 CT CK* C5
+  #5 (N) S8 D5 S9* D3
+  #6 (S) CA D4 SJ* C8
+Example Failed Play (Board 12):
+  #1 (S) SK* S6 S2 S5
+  #2 (S) ST S7 SA* D5
+  #3 (N) C6 C4 CQ* CT
+  #4 (S) C2 D3 CK* C5
+  #5 (N) S8 C7 S9 SQ*
+
+  after SK (S_) S2 (__): SK (S_) S2 (__) [0,1,2,3,4,5,6,7,8,9,10,11,12,13] / SK S5 S2 D3 / SK S5 S2 D3 / SK S5 S2 D3 / SK S5 S2 D3 / SK S5 S2 S7
+    when 2 wins the SK: 
+      if E did not discard on S: 
+        after ST (S_) SA (SQ): ST (S_) SA (SQ) [4,5,6,7,8,9,10,11] / ST S6 SA SQ / ST S6 SA SQ / ST S6 SA SQ / ST S6 SA SQ / ST S6 SA SQ
+          when 0 wins the SA: 
+            after C6 (C_) CQ (C_): C6 (C_) CQ (C_) [4,5,6,7,8,9,10,11] / C6 C4 CQ C7 / C6 C4 CQ C7 / C6 C4 CQ C7 / C6 C4 CQ C7 / C6 C4 CQ C7
+              when 2 wins the CQ: 
+                after C2 (CT) CK (C_): C2 (CT) CK (C_) [4,5,6,7,8,9,10,11] / C2 CT CK C5 / C2 CT CK C5 / C2 CT CK C5 / C2 CT CK C5 / C2 CT CK C5
+                  when 0 wins the CK: 
+                    after S8 (__) S9 (__): S8 (__) S9 (__) [4,5,6,7,8,9,10,11] / S8 D5 S9 D3 / S8 D5 S9 D3 / S8 D5 S9 D3 / S8 D5 S9 D3 / S8 D5 S9 D3
+                      when 2 wins the S9: 
+                        after CA (__) SJ (__): CA (__) SJ (__) [4,5,6,7,8,9,10,11] / CA D4 SJ C8 / CA D4 SJ C8 / CA D4 SJ C8 / CA D4 SJ C8 / CA D4 SJ C8
+                          when 0 wins the SJ: HAND SUCCEEDED FOR: 4, 5, 6, 7, 8, 9, 10, 11
+      if E discarded on S: 
+        after ST (S_) S8 (__): ST (S_) S8 (__) [0,1,2,3] / ST S6 S8 D4 / ST S6 S8 D4 / ST S6 S8 D4 / ST S6 S8 D4
+          when 2 wins the ST: 
+            after S9 (S_) SJ (__): S9 (S_) SJ (__) [0,1,2,3] / S9 S7 SJ D5 / S9 S7 SJ D5 / S9 S7 SJ D5 / S9 S7 SJ D5
+              when 0 wins the SJ: 
+                after SA (__) C2 (SQ): SA (__) C2 (SQ) [0,1,2,3] / SA C7 C2 SQ / SA C7 C2 SQ / SA C7 C2 SQ / SA C7 C2 SQ
+                  when 0 wins the SA: 
+                    after C6 (C_) CQ (C_): C6 (C_) CQ (C_) [0,1,2,3] / C6 C8 CQ C4 / C6 C8 CQ C4 / C6 C8 CQ C4 / C6 C8 CQ C4
+                      when 2 wins the CQ: 
+                        after CA (C_) CK (CT): CA (C_) CK (CT) [0,1,2,3] / CA C5 CK CT / CA C5 CK CT / CA C5 CK CT / CA C5 CK CT
+                          when 2 wins the CA: HAND SUCCEEDED FOR: 0, 1, 2, 3
+
+Line 2:
+Covers 6/14 (42.9%) [0, 1, 2, 3, 12, 13]
+Cross-Hand Deal Set Summary Report
+Total Deals: 6
+Invariant Rules for 6 card ending:
+  - hand 3 always contains the SQ (holds: 43%, success when holds: 100%)
+  - hand 1 length in S is between 0 and 1 (holds: 43%, success when holds: 100%)
+  - ShortestLength(S) <= 1 (holds: 43%, success when holds: 100%)
+Example Play (Board 0):
+  #1 (S) SK* S5 S2 D3
+  #2 (S) ST* S6 S8 D4
+  #3 (S) S9 S7 SJ* D5
+  #4 (N) SA* C7 C2 SQ
+  #5 (N) C6 C8 CQ* C4
+  #6 (S) CA* C5 CK CT
+Example Failed Play (Board 4):
+  #1 (S) SK* S5 S2 S7
+  #2 (S) CQ* CT C6 C4
+  #3 (S) ST S6 S8 SQ*
+
+  after SK (S_) S2 (__): SK (S_) S2 (__) [0,1,2,3,4,5,6,7,8,9,10,11,12,13] / SK S5 S2 D3 / SK S5 S2 D3 / SK S5 S2 D3 / SK S5 S2 D3 / SK S5 S2 S7 
+    when 2 wins the SK: 
+      if E did not discard on S: 
+        after CQ (CT) C6 (C_): CQ (CT) C6 (C_) [12,13] / CQ CT C6 C4 / CQ CT C6 C4
+          when 2 wins the CQ: 
+            after ST (S_) S8 (__): ST (S_) S8 (__) [12,13] / ST S7 S8 D5 / ST S7 S8 D5
+              when 2 wins the ST: 
+                after S9 (SQ) SA (__): S9 (SQ) SA (__) [12,13] / S9 SQ SA C5 / S9 SQ SA C5
+                  when 0 wins the SA: 
+                    after CK (C_) C2 (__): CK (C_) C2 (__) [12,13] / CK C7 C2 D3 / CK C7 C2 D3
+                      when 0 wins the CK: 
+                        after SJ (__) CA (__): SJ (__) CA (__) [12,13] / SJ C8 CA D4 / SJ C8 CA D4
+                          when 0 wins the SJ: HAND SUCCEEDED FOR: 12, 13
+        after CQ (Cx) CK (C_): CQ (Cx) CK (C_) [4,5,6,7,8,9,10,11] / CQ C7 CK C4  / CQ C7 CK C4  / CQ C7 CK C4  / CQ C7 CK C4  / CQ C7 CK C4 
+          when 0 wins the CK: 
+            after SA (SQ) ST (S_): SA (SQ) ST (S_) [4,5,6,7,8,9,10,11] / SA SQ ST S6  / SA SQ ST S6  / SA SQ ST S6  / SA SQ ST S6  / SA SQ ST S6 
+              when 0 wins the SA: 
+                after C6 (C_) CA (CT): C6 (C_) CA (CT) [4,5,6,7,8,9,10,11] / C6 C5 CA CT  / C6 C5 CA CT  / C6 C5 CA CT  / C6 C5 CA CT  / C6 C5 CA CT 
+                  when 2 wins the CA: 
+                    after C2 (__) S8 (C_): C2 (__) S8 (C_) [4,5,6,7,8,9,10,11] / C2 D3 S8 C8  / C2 D3 S8 C8  / C2 D3 S8 C8  / C2 D3 S8 C8  / C2 D3 S8 C8 
+                      when 0 wins the S8: 
+                        after SJ (__) S9 (__): SJ (__) S9 (__) [4,5,6,7,8,9,10,11] / SJ D5 S9 D4  / SJ D5 S9 D4  / SJ D5 S9 D4  / SJ D5 S9 D4  / SJ D5 S9 D4 
+                          when 0 wins the SJ: 
+      if E discarded on S: 
+        after ST (S_) S8 (__): ST (S_) S8 (__) [0,1,2,3] / ST S6 S8 D4 / ST S6 S8 D4 / ST S6 S8 D4 / ST S6 S8 D4
+          when 2 wins the ST: 
+            after S9 (S_) SJ (__): S9 (S_) SJ (__) [0,1,2,3] / S9 S7 SJ D5 / S9 S7 SJ D5 / S9 S7 SJ D5 / S9 S7 SJ D5
+              when 0 wins the SJ: 
+                after SA (__) C2 (SQ): SA (__) C2 (SQ) [0,1,2,3] / SA C7 C2 SQ / SA C7 C2 SQ / SA C7 C2 SQ / SA C7 C2 SQ
+                  when 0 wins the SA: 
+                    after C6 (C_) CQ (C_): C6 (C_) CQ (C_) [0,1,2,3] / C6 C8 CQ C4 / C6 C8 CQ C4 / C6 C8 CQ C4 / C6 C8 CQ C4
+                      when 2 wins the CQ: 
+                        after CA (C_) CK (CT): CA (C_) CK (CT) [0,1,2,3] / CA C5 CK CT / CA C5 CK CT / CA C5 CK CT / CA C5 CK CT
+                          when 2 wins the CA: HAND SUCCEEDED FOR: 0, 1, 2, 3

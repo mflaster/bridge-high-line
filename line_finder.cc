@@ -1687,7 +1687,8 @@ void EvaluateFinalistLinesOutOfSample(
 
 void PopulateDealSummaries(const std::vector<BoardState> &boards,
                            const std::set<int> &board_offsets,
-                           int num_iters, int min_tricks, int num_threads,
+                           uint64_t unknown_cards, int num_iters,
+                           int min_tricks, int num_threads,
                            std::vector<ConditionalLine> *lines) {
   if (lines->empty()) return;
   int active_total = board_offsets.empty()
@@ -1754,6 +1755,30 @@ void PopulateDealSummaries(const std::vector<BoardState> &boards,
         }
       }
     }
+  }
+  bool defender_hands_vary = false;
+  if (unknown_cards == 0 && !boards.empty()) {
+    bool have_first = false;
+    uint64_t first_h1 = 0;
+    uint64_t first_h3 = 0;
+    for (int b_idx = 0; b_idx < static_cast<int>(boards.size()); ++b_idx) {
+      if (!board_offsets.empty() && board_offsets.count(b_idx) == 0) {
+        continue;
+      }
+      uint64_t h1 = boards[b_idx].GetHand(1);
+      uint64_t h3 = boards[b_idx].GetHand(3);
+      if (!have_first) {
+        first_h1 = h1;
+        first_h3 = h3;
+        have_first = true;
+      } else if (h1 != first_h1 || h3 != first_h3) {
+        defender_hands_vary = true;
+        break;
+      }
+    }
+  }
+  if (unknown_cards == 0 && !defender_hands_vary) {
+    return;
   }
   CrossHandDealSetSummarizer summarizer;
   for (size_t line_idx = 0; line_idx < lines->size(); ++line_idx) {
@@ -2260,7 +2285,7 @@ std::vector<ConditionalLine> LineFinder::Solve(
             << " get_line_from_trick_calls="
             << get_line_from_trick_calls.load();
 
-  if (ans.empty() && !cur_trick.empty() && !board_offsets.empty()) {
+  if (ans.empty() && !board_offsets.empty()) {
     GeneralizedTrickFinder gen_trick_finder(
         trump, UnavailableTrumpMask(boards[*board_offsets.begin()]));
     for (int b : board_offsets) {
@@ -2389,8 +2414,8 @@ std::vector<ConditionalLine> LineFinder::Solve(
   }
 
   auto start_invariant = std::chrono::high_resolution_clock::now();
-  PopulateDealSummaries(boards, board_offsets, num_iters_, min_tricks,
-                        effective_threads, &ans);
+  PopulateDealSummaries(boards, board_offsets, unknown_cards, num_iters_,
+                        min_tricks, effective_threads, &ans);
   auto end_invariant = std::chrono::high_resolution_clock::now();
   invariant_ms_ = std::chrono::duration<double, std::milli>(
       end_invariant - start_invariant).count();

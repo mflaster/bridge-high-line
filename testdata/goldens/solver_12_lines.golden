@@ -1,0 +1,497 @@
+# Setup: Solver12: ConditionalLine for 12-card NT deal, Hand 0 on lead
+# Hand 0: S 4; H T83; D KQT93; C Q93;
+# Hand 1: S KQ9; H Q; D A754; C A765;
+# Hand 2: S AJ863; H KJ976; D -; C KJ;
+# Hand 3: S T75; H A54; D J86; C T84;
+# Trump: NT
+Line 1:
+Covers 1/1 (100.0%) [0]
+Example Play (Board 0):
+  #1 (N) C3 C5 CJ* C4
+  #2 (S) CK C8 C9 CA*
+  #3 (E) SK SA* S5 S4
+  #4 (S) HK* H4 H3 HQ
+  #5 (S) H6 H5 H8* D4
+  #6 (N) CQ* C6 S3 CT
+  #7 (N) DQ* D5 S6 D6
+  #8 (N) HT D7 H7 HA*
+  #9 (W) S7 D3 SQ* S8
+  #10 (E) DA* HJ D8 DT
+  #11 (E) C7* H9 ST D9
+  #12 (E) S9 SJ* DJ DK
+
+  after C3 (C_) CJ (C_): C3 (C_) CJ (C_) [0] / C3 C5 CJ C4
+    when 2 wins the CJ: 
+      after CK (C_) C9 (CA): CK (C_) C9 (CA) [0] / CK C8 C9 CA
+        when 1 wins the CA: 
+          after (SK) SA (S_) S4: (SK) SA (S_) S4 [0] / SK SA S5 S4
+            when 2 wins the SA: 
+              after HK (H_) H3 (HQ): HK (H_) H3 (HQ) [0] / HK H4 H3 HQ
+                when 2 wins the HK: 
+                  after H6 (H_) H8 (__): H6 (H_) H8 (__) [0] / H6 H5 H8 D4
+                    when 0 wins the H8: 
+                      after CQ (C_) S3 (CT): CQ (C_) S3 (CT) [0] / CQ C6 S3 CT
+                        when 0 wins the CQ: 
+                          after DQ (D_) S6 (D_): DQ (D_) S6 (D_) [0] / DQ D5 S6 D6
+                            when 0 wins the DQ: 
+                              after HT (__) H7 (HA): HT (__) H7 (HA) [0] / HT D7 H7 HA
+                                when 3 wins the HA: 
+                                  after (S_) D3 (SQ) S8: (S_) D3 (SQ) S8 [0] / S7 D3 SQ S8
+                                    when 1 wins the SQ: 
+                                      after (DA) HJ (D_) DT: (DA) HJ (D_) DT [0] / DA HJ D8 DT
+                                        when 1 wins the DA: 
+                                          after (C_) H9 (__) D9: (C_) H9 (__) D9 [0] / C7 H9 ST D9
+                                            when 1 wins the C7: 
+                                              after (S_) SJ (__) DK: (S_) SJ (__) DK [0] / S9 SJ DJ DK
+                                                when 2 wins the SJ: HAND SUCCEEDED FOR: 0
+
+Line 2:
+Covers 1/1 (100.0%) [0]
+Example Play (Board 0):
+  #1 (N) DQ* D4 S3 D6
+  #2 (N) C3 C5 CJ* C4
+  #3 (S) HK* H4 H3 HQ
+  #4 (S) H6 H5 H8* C6
+  #5 (N) S4 SQ SA* S5
+  #6 (S) CK C8 C9 CA*
+  #7 (E) SK* S6 S7 D3
+  #8 (E) S9 SJ* ST DT
+  #9 (S) H7 HA* HT D5
+  #10 (W) CT CQ* C7 S8
+  #11 (N) D9 D7 HJ DJ*
+  #12 (W) D8 DK DA* H9
+
+  after DQ (D_) S3 (D_): DQ (D_) S3 (D_) [0] / DQ D4 S3 D6
+    when 0 wins the DQ: 
+      after C3 (C_) CJ (C_): C3 (C_) CJ (C_) [0] / C3 C5 CJ C4
+        when 2 wins the CJ: 
+          after HK (H_) H3 (HQ): HK (H_) H3 (HQ) [0] / HK H4 H3 HQ
+            when 2 wins the HK: 
+              after H6 (H_) H8 (__): H6 (H_) H8 (__) [0] / H6 H5 H8 C6
+                when 0 wins the H8: 
+                  after S4 (SQ) SA (S_): S4 (SQ) SA (S_) [0] / S4 SQ SA S5
+                    when 2 wins the SA: 
+                      after CK (C_) C9 (CA): CK (C_) C9 (CA) [0] / CK C8 C9 CA
+                        when 1 wins the CA: 
+                          after (SK) S6 (S_) D3: (SK) S6 (S_) D3 [0] / SK S6 S7 D3
+                            when 1 wins the SK: 
+                              after (S_) SJ (ST) DT: (S_) SJ (ST) DT [0] / S9 SJ ST DT
+                                when 2 wins the SJ: 
+                                  after H7 (HA) HT (__): H7 (HA) HT (__) [0] / H7 HA HT D5
+                                    when 3 wins the HA: 
+                                      after (CT) CQ (C_) S8: (CT) CQ (C_) S8 [0] / CT CQ C7 S8
+                                        when 0 wins the CQ: 
+                                          after D9 (D_) HJ (DJ): D9 (D_) HJ (DJ) [0] / D9 D7 HJ DJ
+                                            when 3 wins the DJ: 
+                                              after (D_) DK (DA) H9: (D_) DK (DA) H9 [0] / D8 DK DA H9
+                                                when 1 wins the DA: HAND SUCCEEDED FOR: 0
+
+Line 3:
+Covers 1/1 (100.0%) [0]
+Example Play (Board 0):
+  #1 (N) DQ* D4 H6 D6
+  #2 (N) C3 C5 CJ* C4
+  #3 (S) HK* H4 H3 HQ
+  #4 (S) H7 H5 H8* D5
+  #5 (N) S4 S9 SJ* S5
+  #6 (S) SA* S7 D3 SK
+  #7 (S) CK C8 C9 CA*
+  #8 (E) SQ* S3 ST DT
+  #9 (E) C6 S6 CT CQ*
+  #10 (N) D9 D7 S8 DJ*
+  #11 (W) D8 DK DA* H9
+  #12 (E) C7* HJ HA HT
+
+  after DQ (D_) H6 (D_): DQ (D_) H6 (D_) [0] / DQ D4 H6 D6
+    when 0 wins the DQ: 
+      after C3 (C_) CJ (C_): C3 (C_) CJ (C_) [0] / C3 C5 CJ C4
+        when 2 wins the CJ: 
+          after HK (H_) H3 (HQ): HK (H_) H3 (HQ) [0] / HK H4 H3 HQ
+            when 2 wins the HK: 
+              after H7 (H_) H8 (__): H7 (H_) H8 (__) [0] / H7 H5 H8 D5
+                when 0 wins the H8: 
+                  after S4 (S_) SJ (S_): S4 (S_) SJ (S_) [0] / S4 S9 SJ S5
+                    when 2 wins the SJ: 
+                      after SA (S_) D3 (SK): SA (S_) D3 (SK) [0] / SA S7 D3 SK
+                        when 2 wins the SA: 
+                          after CK (C_) C9 (CA): CK (C_) C9 (CA) [0] / CK C8 C9 CA
+                            when 1 wins the CA: 
+                              after (SQ) S3 (ST) DT: (SQ) S3 (ST) DT [0] / SQ S3 ST DT
+                                when 1 wins the SQ: 
+                                  after (C_) S6 (CT) CQ: (C_) S6 (CT) CQ [0] / C6 S6 CT CQ
+                                    when 0 wins the CQ: 
+                                      after D9 (D_) S8 (DJ): D9 (D_) S8 (DJ) [0] / D9 D7 S8 DJ
+                                        when 3 wins the DJ: 
+                                          after (D_) DK (DA) H9: (D_) DK (DA) H9 [0] / D8 DK DA H9
+                                            when 1 wins the DA: 
+                                              after (C_) HJ (__) HT: (C_) HJ (__) HT [0] / C7 HJ HA HT
+                                                when 1 wins the C7: HAND SUCCEEDED FOR: 0
+
+Line 4:
+Covers 1/1 (100.0%) [0]
+Example Play (Board 0):
+  #1 (N) DQ* D4 CJ D6
+  #2 (N) C3 C5 CK* C4
+  #3 (S) HK* H4 H3 HQ
+  #4 (S) H6 H5 H8* D5
+  #5 (N) S4 S9 SJ* S5
+  #6 (S) SA* S7 D3 SQ
+  #7 (S) H7 HA* HT C6
+  #8 (W) ST C9 SK* S3
+  #9 (E) C7 S6 C8 CQ*
+  #10 (N) DT D7 S8 DJ*
+  #11 (W) CT DK CA* HJ
+  #12 (E) DA* H9 D8 D9
+
+  after DQ (D_) CJ (D_): DQ (D_) CJ (D_) [0] / DQ D4 CJ D6
+    when 0 wins the DQ: 
+      after C3 (C_) CK (C_): C3 (C_) CK (C_) [0] / C3 C5 CK C4
+        when 2 wins the CK: 
+          after HK (H_) H3 (HQ): HK (H_) H3 (HQ) [0] / HK H4 H3 HQ
+            when 2 wins the HK: 
+              after H6 (H_) H8 (__): H6 (H_) H8 (__) [0] / H6 H5 H8 D5
+                when 0 wins the H8: 
+                  after S4 (S_) SJ (S_): S4 (S_) SJ (S_) [0] / S4 S9 SJ S5
+                    when 2 wins the SJ: 
+                      after SA (S_) D3 (SQ): SA (S_) D3 (SQ) [0] / SA S7 D3 SQ
+                        when 2 wins the SA: 
+                          after H7 (HA) HT (__): H7 (HA) HT (__) [0] / H7 HA HT C6
+                            when 3 wins the HA: 
+                              after (ST) C9 (SK) S3: (ST) C9 (SK) S3 [0] / ST C9 SK S3
+                                when 1 wins the SK: 
+                                  after (C_) S6 (C_) CQ: (C_) S6 (C_) CQ [0] / C7 S6 C8 CQ
+                                    when 0 wins the CQ: 
+                                      after DT (D_) S8 (DJ): DT (D_) S8 (DJ) [0] / DT D7 S8 DJ
+                                        when 3 wins the DJ: 
+                                          after (CT) DK (CA) HJ: (CT) DK (CA) HJ [0] / CT DK CA HJ
+                                            when 1 wins the CA: 
+                                              after (DA) H9 (D_) D9: (DA) H9 (D_) D9 [0] / DA H9 D8 D9
+                                                when 1 wins the DA: HAND SUCCEEDED FOR: 0
+
+Line 5:
+Covers 1/1 (100.0%) [0]
+Example Play (Board 0):
+  #1 (N) C3 C5 CK* C4
+  #2 (S) CJ C8 C9 CA*
+  #3 (E) SK SA* S5 S4
+  #4 (S) HK* H4 H3 HQ
+  #5 (S) H6 H5 H8* D4
+  #6 (N) CQ* C6 S3 CT
+  #7 (N) DQ* D5 S6 D6
+  #8 (N) HT D7 H7 HA*
+  #9 (W) S7 D3 SQ* S8
+  #10 (E) DA* HJ D8 DT
+  #11 (E) C7* H9 ST D9
+  #12 (E) S9 SJ* DJ DK
+
+  after C3 (C_) CK (C_): C3 (C_) CK (C_) [0] / C3 C5 CK C4
+    when 2 wins the CK: 
+      after CJ (C_) C9 (CA): CJ (C_) C9 (CA) [0] / CJ C8 C9 CA
+        when 1 wins the CA: 
+          after (SK) SA (S_) S4: (SK) SA (S_) S4 [0] / SK SA S5 S4
+            when 2 wins the SA: 
+              after HK (H_) H3 (HQ): HK (H_) H3 (HQ) [0] / HK H4 H3 HQ
+                when 2 wins the HK: 
+                  after H6 (H_) H8 (__): H6 (H_) H8 (__) [0] / H6 H5 H8 D4
+                    when 0 wins the H8: 
+                      after CQ (C_) S3 (CT): CQ (C_) S3 (CT) [0] / CQ C6 S3 CT
+                        when 0 wins the CQ: 
+                          after DQ (D_) S6 (D_): DQ (D_) S6 (D_) [0] / DQ D5 S6 D6
+                            when 0 wins the DQ: 
+                              after HT (__) H7 (HA): HT (__) H7 (HA) [0] / HT D7 H7 HA
+                                when 3 wins the HA: 
+                                  after (S_) D3 (SQ) S8: (S_) D3 (SQ) S8 [0] / S7 D3 SQ S8
+                                    when 1 wins the SQ: 
+                                      after (DA) HJ (D_) DT: (DA) HJ (D_) DT [0] / DA HJ D8 DT
+                                        when 1 wins the DA: 
+                                          after (C_) H9 (__) D9: (C_) H9 (__) D9 [0] / C7 H9 ST D9
+                                            when 1 wins the C7: 
+                                              after (S_) SJ (__) DK: (S_) SJ (__) DK [0] / S9 SJ DJ DK
+                                                when 2 wins the SJ: HAND SUCCEEDED FOR: 0
+
+Line 6:
+Covers 1/1 (100.0%) [0]
+Example Play (Board 0):
+  #1 (N) S4 SK SA* S5
+  #2 (S) CJ C4 C3 CA*
+  #3 (E) HQ HK HA* H3
+  #4 (W) H4 H8* C5 H6
+  #5 (N) HT* D4 H7 H5
+  #6 (N) DQ* D5 S3 D6
+  #7 (N) C9 C6 CK* C8
+  #8 (S) HJ* CT D3 D7
+  #9 (S) S6 S7 DT S9*
+  #10 (E) C7 S8 ST CQ*
+  #11 (N) D9 DA* H9 D8
+  #12 (E) SQ* SJ DJ DK
+
+  after S4 (SK) SA (S_): S4 (SK) SA (S_) [0] / S4 SK SA S5
+    when 2 wins the SA: 
+      after CJ (C_) C3 (CA): CJ (C_) C3 (CA) [0] / CJ C4 C3 CA
+        when 1 wins the CA: 
+          after (HQ) HK (HA) H3: (HQ) HK (HA) H3 [0] / HQ HK HA H3
+            when 3 wins the HA: 
+              after (H_) H8 (__) H6: (H_) H8 (__) H6 [0] / H4 H8 C5 H6
+                when 0 wins the H8: 
+                  after HT (__) H7 (H_): HT (__) H7 (H_) [0] / HT D4 H7 H5
+                    when 0 wins the HT: 
+                      after DQ (D_) S3 (D_): DQ (D_) S3 (D_) [0] / DQ D5 S3 D6
+                        when 0 wins the DQ: 
+                          after C9 (C_) CK (C_): C9 (C_) CK (C_) [0] / C9 C6 CK C8
+                            when 2 wins the CK: 
+                              after HJ (__) D3 (__): HJ (__) D3 (__) [0] / HJ CT D3 D7
+                                when 2 wins the HJ: 
+                                  after S6 (S_) DT (S_): S6 (S_) DT (S_) [0] / S6 S7 DT S9
+                                    when 1 wins the S9: 
+                                      after (C_) S8 (__) CQ: (C_) S8 (__) CQ [0] / C7 S8 ST CQ
+                                        when 0 wins the CQ: 
+                                          after D9 (DA) H9 (D_): D9 (DA) H9 (D_) [0] / D9 DA H9 D8
+                                            when 1 wins the DA: 
+                                              after (SQ) SJ (__) DK: (SQ) SJ (__) DK [0] / SQ SJ DJ DK
+                                                when 1 wins the SQ: HAND SUCCEEDED FOR: 0
+
+Line 7:
+Covers 1/1 (100.0%) [0]
+Example Play (Board 0):
+  #1 (N) D3 D4 S3 D6*
+  #2 (W) C4 C3 CA* CJ
+  #3 (E) SK SA* S5 S4
+  #4 (S) CK* C8 C9 C5
+  #5 (S) HK HA* H3 HQ
+  #6 (W) CT CQ* C6 S6
+  #7 (N) H8* C7 H6 H4
+  #8 (N) HT* D5 H7 H5
+  #9 (N) DQ DA* HJ D8
+  #10 (E) SQ* S8 S7 DT
+  #11 (E) D7 H9 DJ DK*
+  #12 (N) D9* S9 SJ ST
+
+  after D3 (D_) S3 (D_): D3 (D_) S3 (D_) [0] / D3 D4 S3 D6
+    when 3 wins the D6: 
+      after (C_) C3 (CA) CJ: (C_) C3 (CA) CJ [0] / C4 C3 CA CJ
+        when 1 wins the CA: 
+          after (SK) SA (S_) S4: (SK) SA (S_) S4 [0] / SK SA S5 S4
+            when 2 wins the SA: 
+              after CK (C_) C9 (C_): CK (C_) C9 (C_) [0] / CK C8 C9 C5
+                when 2 wins the CK: 
+                  after HK (HA) H3 (HQ): HK (HA) H3 (HQ) [0] / HK HA H3 HQ
+                    when 3 wins the HA: 
+                      after (CT) CQ (C_) S6: (CT) CQ (C_) S6 [0] / CT CQ C6 S6
+                        when 0 wins the CQ: 
+                          after H8 (__) H6 (H_): H8 (__) H6 (H_) [0] / H8 C7 H6 H4
+                            when 0 wins the H8: 
+                              after HT (__) H7 (H_): HT (__) H7 (H_) [0] / HT D5 H7 H5
+                                when 0 wins the HT: 
+                                  after DQ (DA) HJ (D_): DQ (DA) HJ (D_) [0] / DQ DA HJ D8
+                                    when 1 wins the DA: 
+                                      after (SQ) S8 (S_) DT: (SQ) S8 (S_) DT [0] / SQ S8 S7 DT
+                                        when 1 wins the SQ: 
+                                          after (D_) H9 (DJ) DK: (D_) H9 (DJ) DK [0] / D7 H9 DJ DK
+                                            when 0 wins the DK: 
+                                              after D9 (__) SJ (__): D9 (__) SJ (__) [0] / D9 S9 SJ ST
+                                                when 0 wins the D9: HAND SUCCEEDED FOR: 0
+
+Line 8:
+Covers 1/1 (100.0%) [0]
+Example Play (Board 0):
+  #1 (N) DT D4 S3 DJ*
+  #2 (W) C4 C3 CA* CJ
+  #3 (E) SK SA* S5 S4
+  #4 (S) CK* C8 C9 C5
+  #5 (S) HK* H4 H3 HQ
+  #6 (S) H6 H5 H8* C6
+  #7 (N) CQ* C7 S6 CT
+  #8 (N) DQ* D5 H7 D6
+  #9 (N) HT D7 H9 HA*
+  #10 (W) D8 D3 DA* HJ
+  #11 (E) SQ* S8 S7 DK
+  #12 (E) S9 SJ* ST D9
+
+  after DT (D_) S3 (DJ): DT (D_) S3 (DJ) [0] / DT D4 S3 DJ
+    when 3 wins the DJ: 
+      after (C_) C3 (CA) CJ: (C_) C3 (CA) CJ [0] / C4 C3 CA CJ
+        when 1 wins the CA: 
+          after (SK) SA (S_) S4: (SK) SA (S_) S4 [0] / SK SA S5 S4
+            when 2 wins the SA: 
+              after CK (C_) C9 (C_): CK (C_) C9 (C_) [0] / CK C8 C9 C5
+                when 2 wins the CK: 
+                  after HK (H_) H3 (HQ): HK (H_) H3 (HQ) [0] / HK H4 H3 HQ
+                    when 2 wins the HK: 
+                      after H6 (H_) H8 (__): H6 (H_) H8 (__) [0] / H6 H5 H8 C6
+                        when 0 wins the H8: 
+                          after CQ (C_) S6 (CT): CQ (C_) S6 (CT) [0] / CQ C7 S6 CT
+                            when 0 wins the CQ: 
+                              after DQ (D_) H7 (D_): DQ (D_) H7 (D_) [0] / DQ D5 H7 D6
+                                when 0 wins the DQ: 
+                                  after HT (__) H9 (HA): HT (__) H9 (HA) [0] / HT D7 H9 HA
+                                    when 3 wins the HA: 
+                                      after (D_) D3 (DA) HJ: (D_) D3 (DA) HJ [0] / D8 D3 DA HJ
+                                        when 1 wins the DA: 
+                                          after (SQ) S8 (S_) DK: (SQ) S8 (S_) DK [0] / SQ S8 S7 DK
+                                            when 1 wins the SQ: 
+                                              after (S_) SJ (ST) D9: (S_) SJ (ST) D9 [0] / S9 SJ ST D9
+                                                when 2 wins the SJ: HAND SUCCEEDED FOR: 0
+
+Line 9:
+Covers 1/1 (100.0%) [0]
+Example Play (Board 0):
+  #1 (N) S4 SK* S3 S5
+  #2 (E) CA* CJ C4 C3
+  #3 (E) C5 CK* C8 C9
+  #4 (S) HK* H4 H3 HQ
+  #5 (S) H6 H5 H8* D4
+  #6 (N) DQ* D5 S6 D6
+  #7 (N) CQ* C6 H7 CT
+  #8 (N) HT D7 H9 HA*
+  #9 (W) D8 D3 DA* S8
+  #10 (E) C7* HJ S7 DT
+  #11 (E) S9 SJ* ST D9
+  #12 (S) SA* DJ DK SQ
+
+  after S4 (SK) S3 (S_): S4 (SK) S3 (S_) [0] / S4 SK S3 S5
+    when 1 wins the SK: 
+      after (CA) CJ (C_) C3: (CA) CJ (C_) C3 [0] / CA CJ C4 C3
+        when 1 wins the CA: 
+          after (C_) CK (C_) C9: (C_) CK (C_) C9 [0] / C5 CK C8 C9
+            when 2 wins the CK: 
+              after HK (H_) H3 (HQ): HK (H_) H3 (HQ) [0] / HK H4 H3 HQ
+                when 2 wins the HK: 
+                  after H6 (H_) H8 (__): H6 (H_) H8 (__) [0] / H6 H5 H8 D4
+                    when 0 wins the H8: 
+                      after DQ (D_) S6 (D_): DQ (D_) S6 (D_) [0] / DQ D5 S6 D6
+                        when 0 wins the DQ: 
+                          after CQ (C_) H7 (CT): CQ (C_) H7 (CT) [0] / CQ C6 H7 CT
+                            when 0 wins the CQ: 
+                              after HT (__) H9 (HA): HT (__) H9 (HA) [0] / HT D7 H9 HA
+                                when 3 wins the HA: 
+                                  after (D_) D3 (DA) S8: (D_) D3 (DA) S8 [0] / D8 D3 DA S8
+                                    when 1 wins the DA: 
+                                      after (C_) HJ (__) DT: (C_) HJ (__) DT [0] / C7 HJ S7 DT
+                                        when 1 wins the C7: 
+                                          after (S_) SJ (ST) D9: (S_) SJ (ST) D9 [0] / S9 SJ ST D9
+                                            when 2 wins the SJ: 
+                                              after SA (__) DK (SQ): SA (__) DK (SQ) [0] / SA DJ DK SQ
+                                                when 2 wins the SA: HAND SUCCEEDED FOR: 0
+
+Line 10:
+Covers 1/1 (100.0%) [0]
+Example Play (Board 0):
+  #1 (N) H3 HQ HK HA*
+  #2 (W) H4 H8* C5 H6
+  #3 (N) HT* D4 H7 H5
+  #4 (N) C3 C6 CJ* C4
+  #5 (S) SA* S5 S4 S9
+  #6 (S) HJ* C8 D3 D5
+  #7 (S) S3 S7 DT SQ*
+  #8 (E) SK* S6 ST D9
+  #9 (E) CA* CK CT C9
+  #10 (E) C7 H9 D6 CQ*
+  #11 (N) DQ* D7 SJ D8
+  #12 (N) DK DA* S8 DJ
+
+  after H3 (HQ) HK (HA): H3 (HQ) HK (HA) [0] / H3 HQ HK HA
+    when 3 wins the HA: 
+      after (H_) H8 (__) H6: (H_) H8 (__) H6 [0] / H4 H8 C5 H6
+        when 0 wins the H8: 
+          after HT (__) H7 (H_): HT (__) H7 (H_) [0] / HT D4 H7 H5
+            when 0 wins the HT: 
+              after C3 (C_) CJ (C_): C3 (C_) CJ (C_) [0] / C3 C6 CJ C4
+                when 2 wins the CJ: 
+                  after SA (S_) S4 (S_): SA (S_) S4 (S_) [0] / SA S5 S4 S9
+                    when 2 wins the SA: 
+                      after HJ (__) D3 (__): HJ (__) D3 (__) [0] / HJ C8 D3 D5
+                        when 2 wins the HJ: 
+                          after S3 (S_) DT (SQ): S3 (S_) DT (SQ) [0] / S3 S7 DT SQ
+                            when 1 wins the SQ: 
+                              after (SK) S6 (ST) D9: (SK) S6 (ST) D9 [0] / SK S6 ST D9
+                                when 1 wins the SK: 
+                                  after (CA) CK (CT) C9: (CA) CK (CT) C9 [0] / CA CK CT C9
+                                    when 1 wins the CA: 
+                                      after (C_) H9 (__) CQ: (C_) H9 (__) CQ [0] / C7 H9 D6 CQ
+                                        when 0 wins the CQ: 
+                                          after DQ (D_) SJ (D_): DQ (D_) SJ (D_) [0] / DQ D7 SJ D8
+                                            when 0 wins the DQ: 
+                                              after DK (DA) S8 (DJ): DK (DA) S8 (DJ) [0] / DK DA S8 DJ
+                                                when 1 wins the DA: HAND SUCCEEDED FOR: 0
+
+Line 11:
+Covers 1/1 (100.0%) [0]
+Example Play (Board 0):
+  #1 (N) H8 HQ HK HA*
+  #2 (W) H4 H3 C5 H6*
+  #3 (S) H7 H5 HT* D4
+  #4 (N) C3 C6 CJ* C4
+  #5 (S) SA* S5 S4 S9
+  #6 (S) HJ* C8 D3 D5
+  #7 (S) S3 S7 DT SQ*
+  #8 (E) SK* S6 ST D9
+  #9 (E) CA* CK CT C9
+  #10 (E) C7 H9 D6 CQ*
+  #11 (N) DQ* D7 SJ D8
+  #12 (N) DK DA* S8 DJ
+
+  after H8 (HQ) HK (HA): H8 (HQ) HK (HA) [0] / H8 HQ HK HA
+    when 3 wins the HA: 
+      after (H_) H3 (__) H6: (H_) H3 (__) H6 [0] / H4 H3 C5 H6
+        when 2 wins the H6: 
+          after H7 (H_) HT (__): H7 (H_) HT (__) [0] / H7 H5 HT D4
+            when 0 wins the HT: 
+              after C3 (C_) CJ (C_): C3 (C_) CJ (C_) [0] / C3 C6 CJ C4
+                when 2 wins the CJ: 
+                  after SA (S_) S4 (S_): SA (S_) S4 (S_) [0] / SA S5 S4 S9
+                    when 2 wins the SA: 
+                      after HJ (__) D3 (__): HJ (__) D3 (__) [0] / HJ C8 D3 D5
+                        when 2 wins the HJ: 
+                          after S3 (S_) DT (SQ): S3 (S_) DT (SQ) [0] / S3 S7 DT SQ
+                            when 1 wins the SQ: 
+                              after (SK) S6 (ST) D9: (SK) S6 (ST) D9 [0] / SK S6 ST D9
+                                when 1 wins the SK: 
+                                  after (CA) CK (CT) C9: (CA) CK (CT) C9 [0] / CA CK CT C9
+                                    when 1 wins the CA: 
+                                      after (C_) H9 (__) CQ: (C_) H9 (__) CQ [0] / C7 H9 D6 CQ
+                                        when 0 wins the CQ: 
+                                          after DQ (D_) SJ (D_): DQ (D_) SJ (D_) [0] / DQ D7 SJ D8
+                                            when 0 wins the DQ: 
+                                              after DK (DA) S8 (DJ): DK (DA) S8 (DJ) [0] / DK DA S8 DJ
+                                                when 1 wins the DA: HAND SUCCEEDED FOR: 0
+
+Line 12:
+Covers 1/1 (100.0%) [0]
+Example Play (Board 0):
+  #1 (N) HT HQ HK HA*
+  #2 (W) H4 H3 C5 H6*
+  #3 (S) H7 H5 H8* D4
+  #4 (N) C3 C6 CJ* C4
+  #5 (S) SA* S5 S4 S9
+  #6 (S) HJ* C8 D3 D5
+  #7 (S) S3 S7 DT SQ*
+  #8 (E) SK* S6 ST D9
+  #9 (E) CA* CK CT C9
+  #10 (E) C7 H9 D6 CQ*
+  #11 (N) DQ* D7 SJ D8
+  #12 (N) DK DA* S8 DJ
+
+  after HT (HQ) HK (HA): HT (HQ) HK (HA) [0] / HT HQ HK HA
+    when 3 wins the HA: 
+      after (H_) H3 (__) H6: (H_) H3 (__) H6 [0] / H4 H3 C5 H6
+        when 2 wins the H6: 
+          after H7 (H_) H8 (__): H7 (H_) H8 (__) [0] / H7 H5 H8 D4
+            when 0 wins the H8: 
+              after C3 (C_) CJ (C_): C3 (C_) CJ (C_) [0] / C3 C6 CJ C4
+                when 2 wins the CJ: 
+                  after SA (S_) S4 (S_): SA (S_) S4 (S_) [0] / SA S5 S4 S9
+                    when 2 wins the SA: 
+                      after HJ (__) D3 (__): HJ (__) D3 (__) [0] / HJ C8 D3 D5
+                        when 2 wins the HJ: 
+                          after S3 (S_) DT (SQ): S3 (S_) DT (SQ) [0] / S3 S7 DT SQ
+                            when 1 wins the SQ: 
+                              after (SK) S6 (ST) D9: (SK) S6 (ST) D9 [0] / SK S6 ST D9
+                                when 1 wins the SK: 
+                                  after (CA) CK (CT) C9: (CA) CK (CT) C9 [0] / CA CK CT C9
+                                    when 1 wins the CA: 
+                                      after (C_) H9 (__) CQ: (C_) H9 (__) CQ [0] / C7 H9 D6 CQ
+                                        when 0 wins the CQ: 
+                                          after DQ (D_) SJ (D_): DQ (D_) SJ (D_) [0] / DQ D7 SJ D8
+                                            when 0 wins the DQ: 
+                                              after DK (DA) S8 (DJ): DK (DA) S8 (DJ) [0] / DK DA S8 DJ
+                                                when 1 wins the DA: HAND SUCCEEDED FOR: 0

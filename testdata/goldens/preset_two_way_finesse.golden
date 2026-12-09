@@ -1,0 +1,632 @@
+# Setup: Preset two_way_finesse (10-card NT fuzzy)
+# Hand 0: S AJ97; H A2; D A2; C A2;
+# Hand 1: 
+# Hand 2: S KT86; H K3; D K3; C K3;
+# Hand 3: 
+# Unknown cards: S Q5432; H 98765; D 98765; C 98765;
+# Trump: NT
+Line 1:
+Covers 14/20 (70.0%) [0, 1, 2, 4, 5, 6, 7, 8, 9, 11, 14, 15, 16, 18]
+Cross-Hand Deal Set Summary Report
+Total Deals: 14
+Invariant Rules for 10 card ending:
+  (None)
+Example Play (Board 0):
+  #1 (N) C2 C7 CK* C5
+  #2 (S) DK* D7 D2 D5
+  #3 (S) HK* H5 H2 H7
+  #4 (S) H3 H6 HA* D6
+  #5 (N) CA* C9 C3 C6
+  #6 (N) DA* D8 D3 H8
+  #7 (N) S7* S2 S6 S3
+  #8 (N) S9* S4 S8 S5
+  #9 (N) SJ SQ SK* C8
+  #10 (S) ST H9 SA* D9
+Example Failed Play (Board 10):
+  #1 (N) C2 C8 CK* C5
+  #2 (S) DK* D5 D2 D6
+  #3 (S) HK* H5 H2 H6
+  #4 (S) H3 H7 HA* H9
+  #5 (N) CA* C9 C3 C6
+  #6 (N) DA* D7 D3 D8
+  #7 (N) S7 S2 S6 SQ*
+
+  after C2 (C_) CK (C_): C2 (C_) CK (C_) [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19] / C2 C7 CK C5 / C2 C6 CK C5 / C2 C6 CK C5 / C2 C5 CK C6  / C2 C7 CK C5
+    when 2 wins the CK: 
+      after DK (__) D2 (D_): DK (__) D2 (D_) [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19] / DK D7 D2 D5 / DK D5 D2 D8 / DK D5 D2 D6 / DK D6 D2 D5  / DK D6 D2 D5
+        when 2 wins the DK: 
+          after HK (H_) H2 (H_): HK (H_) H2 (H_) [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19] / HK H5 H2 H7 / HK H5 H2 H7 / HK H5 H2 H6 / HK H7 H2 H5  / HK H5 H2 H6
+            when 2 wins the HK: 
+              after H3 (__) HA (__): H3 (__) HA (__) [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19] / H3 H6 HA D6 / H3 H6 HA H8 / H3 H7 HA H9 / H3 D7 HA H6  / H3 H9 HA H7
+                when 0 wins the HA: 
+                  if W did not discard on H: 
+                    after CA (C_) C3 (__): CA (C_) C3 (__) [0,1,2,4,6,7,8,9,10,12,13,14,15,17,18,19] / CA C9 C3 C6 / CA C7 C3 D6 / CA C8 C3 C7 / CA C8 C3 C6 / CA C8 C3 C7
+                      when 0 wins the CA: 
+                        if W did not discard on C: 
+                          after DA (__) D3 (__): DA (__) D3 (__) [0,2,4,6,7,8,10,12,14,15,17,18,19] / DA D8 D3 H8 / DA D9 D3 D7 / DA D8 D3 D7 / DA D8 D3 D9 / DA D6 D3 D8
+                            when 0 wins the DA: 
+                              after S7 (R_) SK (S_): S7 (R_) SK (S_) [15] / S7 D7 SK S3
+                                when 2 wins the SK: 
+                                  after ST (S_) S9 (__): ST (S_) S9 (__) [15] / ST S4 S9 D8
+                                    when 2 wins the ST: 
+                                      after S6 (S_) SJ (__): S6 (S_) SJ (__) [15] / S6 S5 SJ C7
+                                        when 0 wins the SJ: 
+                                          after SA (__) S8 (SQ): SA (__) S8 (SQ) [15] / SA D9 S8 SQ
+                                            when 0 wins the SA: HAND SUCCEEDED FOR: 15
+                              after S7 (S_) S6 (S_): S7 (S_) S6 (S_) [0,2,4,6,7,8,14,18] / S7 S2 S6 S3 / S7 S2 S6 S3 / S7 S5 S6 S2 / S7 S4 S6 S2 / S7 S2 S6 S4
+                                when 0 wins the S7: 
+                                  after S9 (SQ) SK (S_): S9 (SQ) SK (S_) [4] / S9 SQ SK S3
+                                    when 2 wins the SK: 
+                                      after ST (S_) SA (__): ST (S_) SA (__) [4] / ST S4 SA H8
+                                        when 0 wins the SA: 
+                                          after SJ (__) S8 (__): SJ (__) S8 (__) [4] / SJ D9 S8 C9
+                                            when 0 wins the SJ: HAND SUCCEEDED FOR: 4
+                                  after S9 (Sx) S8 (__): S9 (Sx) S8 (__) [0,2,6,7,8,14,18] / S9 S4 S8 S5 / S9 S4 S8 H8 / S9 S5 S8 S3 / S9 S3 S8 H8 / S9 S5 S8 S4
+                                    when 0 wins the S9: 
+                                      after SJ (S_) SK (__): SJ (S_) SK (__) [0,2,6,7,8,14,18] / SJ SQ SK C8 / SJ S5 SK D8 / SJ SQ SK H8 / SJ S5 SK H9 / SJ SQ SK H7
+                                        when 2 wins the SK: 
+                                          after ST (__) SA (__): ST (__) SA (__) [0,2,6,7,8,14,18] / ST H9 SA D9 / ST C9 SA SQ / ST H9 SA C9 / ST D9 SA SQ / ST D7 SA C8
+                                            when 0 wins the SA: HAND SUCCEEDED FOR: 0, 2, 6, 7, 8, 14, 18
+                        if W discarded on C: 
+                          after S7 (S_) SK (S_): S7 (S_) SK (S_) [1,9,13] / S7 S3 SK S2 / S7 S3 SK S2 / S7 S2 SK S4 
+                            when 2 wins the SK: 
+                              after ST (S_) S9 (__): ST (S_) S9 (__) [1,9] / ST S4 S9 C8 / ST S4 S9 C8
+                                when 2 wins the ST: 
+                                  after S6 (S_) SJ (__): S6 (S_) SJ (__) [1,9] / S6 S5 SJ H9 / S6 S5 SJ H8
+                                    when 0 wins the SJ: 
+                                      after DA (D_) D3 (D_): DA (D_) D3 (D_) [1,9] / DA D9 D3 D7 / DA D6 D3 D9
+                                        when 0 wins the DA: 
+                                          after SA (__) S8 (SQ): SA (__) S8 (SQ) [1,9] / SA C9 S8 SQ / SA C9 S8 SQ
+                                            when 0 wins the SA: HAND SUCCEEDED FOR: 1, 9
+                  if W discarded on H: 
+                    after DA (__) D3 (D_): DA (__) D3 (D_) [3,5,11,16] / DA S4 D3 D8  / DA H8 D3 D8 / DA D8 D3 D7 / DA H7 D3 D8
+                      when 0 wins the DA: 
+                        if E did not discard on D: 
+                          after S7 (S_) SK (S_): S7 (S_) SK (S_) [11] / S7 S4 SK S2
+                            when 2 wins the SK: 
+                              after ST (S_) S9 (__): ST (S_) S9 (__) [11] / ST S3 S9 H8
+                                when 2 wins the ST: 
+                                  after S6 (S_) SJ (__): S6 (S_) SJ (__) [11] / S6 S5 SJ D9
+                                    when 0 wins the SJ: 
+                                      after CA (C_) C3 (C_): CA (C_) C3 (C_) [11] / CA C9 C3 C8
+                                        when 0 wins the CA: 
+                                          after SA (__) S8 (SQ): SA (__) S8 (SQ) [11] / SA H9 S8 SQ
+                                            when 0 wins the SA: HAND SUCCEEDED FOR: 11
+                        if E discarded on D: 
+                          after S7 (S_) SK (S_): S7 (S_) SK (S_) [3,5,16] / S7 S2 SK S3  / S7 S3 SK S2 / S7 S3 SK S2
+                            when 2 wins the SK: 
+                              after C3 (C_) CA (C_): C3 (C_) CA (C_) [3,5,16] / C3 C7 CA C8  / C3 C8 CA C7 / C3 C9 CA C6
+                                when 0 wins the CA: 
+                                  after SA (S_) S6 (S_): SA (S_) S6 (S_) [3,5,16] / SA SQ S6 S5  / SA S4 S6 SQ / SA SQ S6 S4
+                                    when 0 wins the SA: 
+                                      after S9 (__) S8 (__): S9 (__) S8 (__) [3,5,16] / S9 H8 S8 D9  / S9 S5 S8 D9 / S9 H8 S8 S5
+                                        when 0 wins the S9: 
+                                          after SJ (__) ST (__): SJ (__) ST (__) [3,5,16] / SJ H9 ST C9  / SJ H9 ST C9 / SJ C8 ST D9
+                                            when 0 wins the SJ: HAND SUCCEEDED FOR: 5, 16
+
+Line 2:
+Covers 14/20 (70.0%) [0, 1, 2, 4, 5, 6, 7, 8, 9, 11, 14, 15, 16, 18]
+Cross-Hand Deal Set Summary Report
+Total Deals: 14
+Invariant Rules for 10 card ending:
+  (None)
+Example Play (Board 0):
+  #1 (N) D2 D5 DK* D7
+  #2 (S) CK* C5 C2 C7
+  #3 (S) HK* H5 H2 H7
+  #4 (S) H3 H6 HA* D6
+  #5 (N) CA* C9 C3 C6
+  #6 (N) DA* D8 D3 H8
+  #7 (N) S7* S2 S6 S3
+  #8 (N) S9* S4 S8 S5
+  #9 (N) SJ SQ SK* C8
+  #10 (S) ST H9 SA* D9
+Example Failed Play (Board 10):
+  #1 (N) D2 D6 DK* D5
+  #2 (S) CK* C5 C2 C8
+  #3 (S) HK* H5 H2 H6
+  #4 (S) H3 H7 HA* H9
+  #5 (N) CA* C9 C3 C6
+  #6 (N) DA* D7 D3 D8
+  #7 (N) S7 S2 S6 SQ*
+
+  after D2 (D_) DK (__): D2 (D_) DK (__) [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19] / D2 D5 DK D7 / D2 D8 DK D5 / D2 D6 DK D5 / D2 D5 DK D6  / D2 D5 DK D6
+    when 2 wins the DK: 
+      after CK (C_) C2 (C_): CK (C_) C2 (C_) [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19] / CK C5 C2 C7 / CK C5 C2 C6 / CK C5 C2 C6 / CK C6 C2 C5  / CK C5 C2 C7
+        when 2 wins the CK: 
+          after HK (H_) H2 (H_): HK (H_) H2 (H_) [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19] / HK H5 H2 H7 / HK H5 H2 H7 / HK H5 H2 H6 / HK H7 H2 H5  / HK H5 H2 H6
+            when 2 wins the HK: 
+              after H3 (__) HA (__): H3 (__) HA (__) [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19] / H3 H6 HA D6 / H3 H6 HA H8 / H3 H7 HA H9 / H3 D7 HA H6  / H3 H9 HA H7
+                when 0 wins the HA: 
+                  if W did not discard on H: 
+                    after CA (C_) C3 (__): CA (C_) C3 (__) [0,1,2,4,6,7,8,9,10,12,13,14,15,17,18,19] / CA C9 C3 C6 / CA C7 C3 D6 / CA C8 C3 C7 / CA C8 C3 C6 / CA C8 C3 C7
+                      when 0 wins the CA: 
+                        if W did not discard on C: 
+                          after DA (__) D3 (__): DA (__) D3 (__) [0,2,4,6,7,8,10,12,14,15,17,18,19] / DA D8 D3 H8 / DA D9 D3 D7 / DA D8 D3 D7 / DA D8 D3 D9 / DA D6 D3 D8
+                            when 0 wins the DA: 
+                              after S7 (R_) SK (S_): S7 (R_) SK (S_) [15] / S7 D7 SK S3
+                                when 2 wins the SK: 
+                                  after ST (S_) S9 (__): ST (S_) S9 (__) [15] / ST S4 S9 D8
+                                    when 2 wins the ST: 
+                                      after S6 (S_) SJ (__): S6 (S_) SJ (__) [15] / S6 S5 SJ C7
+                                        when 0 wins the SJ: 
+                                          after SA (__) S8 (SQ): SA (__) S8 (SQ) [15] / SA D9 S8 SQ
+                                            when 0 wins the SA: HAND SUCCEEDED FOR: 15
+                              after S7 (S_) S6 (S_): S7 (S_) S6 (S_) [0,2,4,6,7,8,14,18] / S7 S2 S6 S3 / S7 S2 S6 S3 / S7 S5 S6 S2 / S7 S4 S6 S2 / S7 S2 S6 S4
+                                when 0 wins the S7: 
+                                  after S9 (SQ) SK (S_): S9 (SQ) SK (S_) [4] / S9 SQ SK S3
+                                    when 2 wins the SK: 
+                                      after ST (S_) SA (__): ST (S_) SA (__) [4] / ST S4 SA H8
+                                        when 0 wins the SA: 
+                                          after SJ (__) S8 (__): SJ (__) S8 (__) [4] / SJ D9 S8 C9
+                                            when 0 wins the SJ: HAND SUCCEEDED FOR: 4
+                                  after S9 (Sx) S8 (__): S9 (Sx) S8 (__) [0,2,6,7,8,14,18] / S9 S4 S8 S5 / S9 S4 S8 H8 / S9 S5 S8 S3 / S9 S3 S8 H8 / S9 S5 S8 S4
+                                    when 0 wins the S9: 
+                                      after SJ (S_) SK (__): SJ (S_) SK (__) [0,2,6,7,8,14,18] / SJ SQ SK C8 / SJ S5 SK D8 / SJ SQ SK H8 / SJ S5 SK H9 / SJ SQ SK H7
+                                        when 2 wins the SK: 
+                                          after ST (__) SA (__): ST (__) SA (__) [0,2,6,7,8,14,18] / ST H9 SA D9 / ST C9 SA SQ / ST H9 SA C9 / ST D9 SA SQ / ST D7 SA C8
+                                            when 0 wins the SA: HAND SUCCEEDED FOR: 0, 2, 6, 7, 8, 14, 18
+                        if W discarded on C: 
+                          after S7 (S_) SK (S_): S7 (S_) SK (S_) [1,9,13] / S7 S3 SK S2 / S7 S3 SK S2 / S7 S2 SK S4 
+                            when 2 wins the SK: 
+                              after ST (S_) S9 (__): ST (S_) S9 (__) [1,9] / ST S4 S9 C8 / ST S4 S9 C8
+                                when 2 wins the ST: 
+                                  after S6 (S_) SJ (__): S6 (S_) SJ (__) [1,9] / S6 S5 SJ H9 / S6 S5 SJ H8
+                                    when 0 wins the SJ: 
+                                      after DA (D_) D3 (D_): DA (D_) D3 (D_) [1,9] / DA D9 D3 D7 / DA D6 D3 D9
+                                        when 0 wins the DA: 
+                                          after SA (__) S8 (SQ): SA (__) S8 (SQ) [1,9] / SA C9 S8 SQ / SA C9 S8 SQ
+                                            when 0 wins the SA: HAND SUCCEEDED FOR: 1, 9
+                  if W discarded on H: 
+                    after DA (__) D3 (D_): DA (__) D3 (D_) [3,5,11,16] / DA S4 D3 D8  / DA H8 D3 D8 / DA D8 D3 D7 / DA H7 D3 D8
+                      when 0 wins the DA: 
+                        if E did not discard on D: 
+                          after S7 (S_) SK (S_): S7 (S_) SK (S_) [11] / S7 S4 SK S2
+                            when 2 wins the SK: 
+                              after ST (S_) S9 (__): ST (S_) S9 (__) [11] / ST S3 S9 H8
+                                when 2 wins the ST: 
+                                  after S6 (S_) SJ (__): S6 (S_) SJ (__) [11] / S6 S5 SJ D9
+                                    when 0 wins the SJ: 
+                                      after CA (C_) C3 (C_): CA (C_) C3 (C_) [11] / CA C9 C3 C8
+                                        when 0 wins the CA: 
+                                          after SA (__) S8 (SQ): SA (__) S8 (SQ) [11] / SA H9 S8 SQ
+                                            when 0 wins the SA: HAND SUCCEEDED FOR: 11
+                        if E discarded on D: 
+                          after S7 (S_) SK (S_): S7 (S_) SK (S_) [3,5,16] / S7 S2 SK S3  / S7 S3 SK S2 / S7 S3 SK S2
+                            when 2 wins the SK: 
+                              after C3 (C_) CA (C_): C3 (C_) CA (C_) [3,5,16] / C3 C7 CA C8  / C3 C8 CA C7 / C3 C9 CA C6
+                                when 0 wins the CA: 
+                                  after SA (S_) S6 (S_): SA (S_) S6 (S_) [3,5,16] / SA SQ S6 S5  / SA S4 S6 SQ / SA SQ S6 S4
+                                    when 0 wins the SA: 
+                                      after S9 (__) S8 (__): S9 (__) S8 (__) [3,5,16] / S9 H8 S8 D9  / S9 S5 S8 D9 / S9 H8 S8 S5
+                                        when 0 wins the S9: 
+                                          after SJ (__) ST (__): SJ (__) ST (__) [3,5,16] / SJ H9 ST C9  / SJ H9 ST C9 / SJ C8 ST D9
+                                            when 0 wins the SJ: HAND SUCCEEDED FOR: 5, 16
+
+Line 3:
+Covers 14/20 (70.0%) [0, 1, 2, 4, 5, 6, 7, 8, 9, 11, 14, 15, 16, 18]
+Cross-Hand Deal Set Summary Report
+Total Deals: 14
+Invariant Rules for 10 card ending:
+  (None)
+Example Play (Board 0):
+  #1 (N) H2 H7 HK* H5
+  #2 (S) CK* C5 C2 C7
+  #3 (S) DK* D7 D2 D5
+  #4 (S) H3 H6 HA* D6
+  #5 (N) CA* C9 C3 C6
+  #6 (N) DA* D8 D3 H8
+  #7 (N) S7* S2 S6 S3
+  #8 (N) S9* S4 S8 S5
+  #9 (N) SJ SQ SK* C8
+  #10 (S) ST H9 SA* D9
+Example Failed Play (Board 10):
+  #1 (N) H2 H6 HK* H5
+  #2 (S) CK* C5 C2 C8
+  #3 (S) DK* D5 D2 D6
+  #4 (S) H3 H7 HA* H9
+  #5 (N) CA* C9 C3 C6
+  #6 (N) DA* D7 D3 D8
+  #7 (N) S7 S2 S6 SQ*
+
+  after H2 (H_) HK (H_): H2 (H_) HK (H_) [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19] / H2 H7 HK H5 / H2 H7 HK H5 / H2 H6 HK H5 / H2 H5 HK H7  / H2 H6 HK H5
+    when 2 wins the HK: 
+      after CK (C_) C2 (C_): CK (C_) C2 (C_) [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19] / CK C5 C2 C7 / CK C5 C2 C6 / CK C5 C2 C6 / CK C6 C2 C5  / CK C5 C2 C7
+        when 2 wins the CK: 
+          after DK (__) D2 (D_): DK (__) D2 (D_) [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19] / DK D7 D2 D5 / DK D5 D2 D8 / DK D5 D2 D6 / DK D6 D2 D5  / DK D6 D2 D5
+            when 2 wins the DK: 
+              after H3 (__) HA (__): H3 (__) HA (__) [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19] / H3 H6 HA D6 / H3 H6 HA H8 / H3 H7 HA H9 / H3 D7 HA H6  / H3 H9 HA H7
+                when 0 wins the HA: 
+                  if W did not discard on H: 
+                    after CA (C_) C3 (__): CA (C_) C3 (__) [0,1,2,4,6,7,8,9,10,12,13,14,15,17,18,19] / CA C9 C3 C6 / CA C7 C3 D6 / CA C8 C3 C7 / CA C8 C3 C6 / CA C8 C3 C7
+                      when 0 wins the CA: 
+                        if W did not discard on C: 
+                          after DA (__) D3 (__): DA (__) D3 (__) [0,2,4,6,7,8,10,12,14,15,17,18,19] / DA D8 D3 H8 / DA D9 D3 D7 / DA D8 D3 D7 / DA D8 D3 D9 / DA D6 D3 D8
+                            when 0 wins the DA: 
+                              after S7 (R_) SK (S_): S7 (R_) SK (S_) [15] / S7 D7 SK S3
+                                when 2 wins the SK: 
+                                  after ST (S_) S9 (__): ST (S_) S9 (__) [15] / ST S4 S9 D8
+                                    when 2 wins the ST: 
+                                      after S6 (S_) SJ (__): S6 (S_) SJ (__) [15] / S6 S5 SJ C7
+                                        when 0 wins the SJ: 
+                                          after SA (__) S8 (SQ): SA (__) S8 (SQ) [15] / SA D9 S8 SQ
+                                            when 0 wins the SA: HAND SUCCEEDED FOR: 15
+                              after S7 (S_) S6 (S_): S7 (S_) S6 (S_) [0,2,4,6,7,8,14,18] / S7 S2 S6 S3 / S7 S2 S6 S3 / S7 S5 S6 S2 / S7 S4 S6 S2 / S7 S2 S6 S4
+                                when 0 wins the S7: 
+                                  after S9 (SQ) SK (S_): S9 (SQ) SK (S_) [4] / S9 SQ SK S3
+                                    when 2 wins the SK: 
+                                      after ST (S_) SA (__): ST (S_) SA (__) [4] / ST S4 SA H8
+                                        when 0 wins the SA: 
+                                          after SJ (__) S8 (__): SJ (__) S8 (__) [4] / SJ D9 S8 C9
+                                            when 0 wins the SJ: HAND SUCCEEDED FOR: 4
+                                  after S9 (Sx) S8 (__): S9 (Sx) S8 (__) [0,2,6,7,8,14,18] / S9 S4 S8 S5 / S9 S4 S8 H8 / S9 S5 S8 S3 / S9 S3 S8 H8 / S9 S5 S8 S4
+                                    when 0 wins the S9: 
+                                      after SJ (S_) SK (__): SJ (S_) SK (__) [0,2,6,7,8,14,18] / SJ SQ SK C8 / SJ S5 SK D8 / SJ SQ SK H8 / SJ S5 SK H9 / SJ SQ SK H7
+                                        when 2 wins the SK: 
+                                          after ST (__) SA (__): ST (__) SA (__) [0,2,6,7,8,14,18] / ST H9 SA D9 / ST C9 SA SQ / ST H9 SA C9 / ST D9 SA SQ / ST D7 SA C8
+                                            when 0 wins the SA: HAND SUCCEEDED FOR: 0, 2, 6, 7, 8, 14, 18
+                        if W discarded on C: 
+                          after S7 (S_) SK (S_): S7 (S_) SK (S_) [1,9,13] / S7 S3 SK S2 / S7 S3 SK S2 / S7 S2 SK S4 
+                            when 2 wins the SK: 
+                              after ST (S_) S9 (__): ST (S_) S9 (__) [1,9] / ST S4 S9 C8 / ST S4 S9 C8
+                                when 2 wins the ST: 
+                                  after S6 (S_) SJ (__): S6 (S_) SJ (__) [1,9] / S6 S5 SJ H9 / S6 S5 SJ H8
+                                    when 0 wins the SJ: 
+                                      after DA (D_) D3 (D_): DA (D_) D3 (D_) [1,9] / DA D9 D3 D7 / DA D6 D3 D9
+                                        when 0 wins the DA: 
+                                          after SA (__) S8 (SQ): SA (__) S8 (SQ) [1,9] / SA C9 S8 SQ / SA C9 S8 SQ
+                                            when 0 wins the SA: HAND SUCCEEDED FOR: 1, 9
+                  if W discarded on H: 
+                    after DA (__) D3 (D_): DA (__) D3 (D_) [3,5,11,16] / DA S4 D3 D8  / DA H8 D3 D8 / DA D8 D3 D7 / DA H7 D3 D8
+                      when 0 wins the DA: 
+                        if E did not discard on D: 
+                          after S7 (S_) SK (S_): S7 (S_) SK (S_) [11] / S7 S4 SK S2
+                            when 2 wins the SK: 
+                              after ST (S_) S9 (__): ST (S_) S9 (__) [11] / ST S3 S9 H8
+                                when 2 wins the ST: 
+                                  after S6 (S_) SJ (__): S6 (S_) SJ (__) [11] / S6 S5 SJ D9
+                                    when 0 wins the SJ: 
+                                      after CA (C_) C3 (C_): CA (C_) C3 (C_) [11] / CA C9 C3 C8
+                                        when 0 wins the CA: 
+                                          after SA (__) S8 (SQ): SA (__) S8 (SQ) [11] / SA H9 S8 SQ
+                                            when 0 wins the SA: HAND SUCCEEDED FOR: 11
+                        if E discarded on D: 
+                          after S7 (S_) SK (S_): S7 (S_) SK (S_) [3,5,16] / S7 S2 SK S3  / S7 S3 SK S2 / S7 S3 SK S2
+                            when 2 wins the SK: 
+                              after C3 (C_) CA (C_): C3 (C_) CA (C_) [3,5,16] / C3 C7 CA C8  / C3 C8 CA C7 / C3 C9 CA C6
+                                when 0 wins the CA: 
+                                  after SA (S_) S6 (S_): SA (S_) S6 (S_) [3,5,16] / SA SQ S6 S5  / SA S4 S6 SQ / SA SQ S6 S4
+                                    when 0 wins the SA: 
+                                      after S9 (__) S8 (__): S9 (__) S8 (__) [3,5,16] / S9 H8 S8 D9  / S9 S5 S8 D9 / S9 H8 S8 S5
+                                        when 0 wins the S9: 
+                                          after SJ (__) ST (__): SJ (__) ST (__) [3,5,16] / SJ H9 ST C9  / SJ H9 ST C9 / SJ C8 ST D9
+                                            when 0 wins the SJ: HAND SUCCEEDED FOR: 5, 16
+
+Line 4:
+Covers 14/20 (70.0%) [0, 1, 2, 4, 5, 6, 7, 8, 9, 11, 14, 15, 16, 18]
+Cross-Hand Deal Set Summary Report
+Total Deals: 14
+Invariant Rules for 10 card ending:
+  (None)
+Example Play (Board 0):
+  #1 (N) CA* C7 C3 C5
+  #2 (N) D2 D5 DK* D7
+  #3 (S) HK* H5 H2 H7
+  #4 (S) H3 H6 HA* D6
+  #5 (N) C2 C9 CK* C6
+  #6 (S) D3 H8 DA* D8
+  #7 (N) S7* S2 S6 S3
+  #8 (N) SA* S4 S8 S5
+  #9 (N) S9 SQ SK* C8
+  #10 (S) ST H9 SJ* D9
+Example Failed Play (Board 10):
+  #1 (N) CA* C8 C3 C5
+  #2 (N) D2 D6 DK* D5
+  #3 (S) HK* H5 H2 H6
+  #4 (S) H3 H7 HA* H9
+  #5 (N) C2 C9 CK* C6
+  #6 (S) D3 D8 DA* D7
+  #7 (N) S7 S2 S6 SQ*
+
+  after CA (C_) C3 (C_): CA (C_) C3 (C_) [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19] / CA C7 C3 C5 / CA C6 C3 C5 / CA C6 C3 C5 / CA C5 C3 C6  / CA C7 C3 C5
+    when 0 wins the CA: 
+      after D2 (D_) DK (__): D2 (D_) DK (__) [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19] / D2 D5 DK D7 / D2 D8 DK D5 / D2 D6 DK D5 / D2 D5 DK D6  / D2 D5 DK D6
+        when 2 wins the DK: 
+          after HK (H_) H2 (H_): HK (H_) H2 (H_) [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19] / HK H5 H2 H7 / HK H5 H2 H7 / HK H5 H2 H6 / HK H7 H2 H5  / HK H5 H2 H6
+            when 2 wins the HK: 
+              after H3 (__) HA (__): H3 (__) HA (__) [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19] / H3 H6 HA D6 / H3 H6 HA H8 / H3 H7 HA H9 / H3 D7 HA H6  / H3 H9 HA H7
+                when 0 wins the HA: 
+                  if W did not discard on H: 
+                    after C2 (C_) CK (__): C2 (C_) CK (__) [0,1,2,4,6,7,8,9,10,12,13,14,15,17,18,19] / C2 C9 CK C6 / C2 C7 CK D6 / C2 C8 CK C7 / C2 C8 CK C6 / C2 C8 CK C7
+                      when 2 wins the CK: 
+                        if W did not discard on C: 
+                          after D3 (__) DA (__): D3 (__) DA (__) [0,2,4,6,7,8,10,12,14,15,17,18,19] / D3 H8 DA D8 / D3 D7 DA D9 / D3 D7 DA D8 / D3 D9 DA D8 / D3 D8 DA D6
+                            when 0 wins the DA: 
+                              after S7 (R_) SK (S_): S7 (R_) SK (S_) [15] / S7 D7 SK S3
+                                when 2 wins the SK: 
+                                  after ST (S_) S9 (__): ST (S_) S9 (__) [15] / ST S4 S9 D8
+                                    when 2 wins the ST: 
+                                      after S6 (S_) SJ (__): S6 (S_) SJ (__) [15] / S6 S5 SJ C7
+                                        when 0 wins the SJ: 
+                                          after SA (__) S8 (SQ): SA (__) S8 (SQ) [15] / SA D9 S8 SQ
+                                            when 0 wins the SA: HAND SUCCEEDED FOR: 15
+                              after S7 (S_) S6 (S_): S7 (S_) S6 (S_) [0,2,4,6,7,8,14,18] / S7 S2 S6 S3 / S7 S2 S6 S3 / S7 S5 S6 S2 / S7 S4 S6 S2 / S7 S2 S6 S4
+                                when 0 wins the S7: 
+                                  after SA (S_) S8 (__): SA (S_) S8 (__) [0,2,4,6,7,8,14,18] / SA S4 S8 S5 / SA S4 S8 H8 / SA SQ S8 S3 / SA S5 S8 S3 / SA S3 S8 H8
+                                    when 0 wins the SA: 
+                                      if W did not discard on S: 
+                                        after S9 (R_) ST (S_): S9 (R_) ST (S_) [4] / S9 H8 ST S4
+                                          when 2 wins the ST: 
+                                            after SK (__) SJ (__): SK (__) SJ (__) [4] / SK C9 SJ D9
+                                              when 2 wins the SK: HAND SUCCEEDED FOR: 4
+                                        after S9 (SQ) SK (__): S9 (SQ) SK (__) [0,6,8] / S9 SQ SK C8 / S9 SQ SK H8 / S9 SQ SK H7
+                                          when 2 wins the SK: 
+                                            after ST (__) SJ (__): ST (__) SJ (__) [0,6,8] / ST H9 SJ D9 / ST H9 SJ C9 / ST D7 SJ C8
+                                              when 0 wins the SJ: HAND SUCCEEDED FOR: 0, 6, 8
+                                      if W discarded on S: 
+                                        after S9 (S_) ST (__): S9 (S_) ST (__) [2,7,14,18] / S9 S5 ST D8 / S9 S5 ST H9 / S9 S5 ST H8 / S9 S5 ST D8
+                                          when 2 wins the ST: 
+                                            after SK (__) SJ (SQ): SK (__) SJ (SQ) [2,7,14,18] / SK C9 SJ SQ / SK D9 SJ SQ / SK D9 SJ SQ / SK C9 SJ SQ
+                                              when 2 wins the SK: HAND SUCCEEDED FOR: 2, 7, 14, 18
+                        if W discarded on C: 
+                          after SK (S_) S7 (S_): SK (S_) S7 (S_) [1,9,13] / SK S2 S7 S3 / SK S2 S7 S3 / SK S3 S7 S2 
+                            when 2 wins the SK: 
+                              after ST (S_) S9 (__): ST (S_) S9 (__) [1,9] / ST S4 S9 C8 / ST S4 S9 C8
+                                when 2 wins the ST: 
+                                  after S6 (S_) SJ (__): S6 (S_) SJ (__) [1,9] / S6 S5 SJ H9 / S6 S5 SJ H8
+                                    when 0 wins the SJ: 
+                                      after DA (D_) D3 (D_): DA (D_) D3 (D_) [1,9] / DA D9 D3 D7 / DA D6 D3 D9
+                                        when 0 wins the DA: 
+                                          after SA (__) S8 (SQ): SA (__) S8 (SQ) [1,9] / SA C9 S8 SQ / SA C9 S8 SQ
+                                            when 0 wins the SA: HAND SUCCEEDED FOR: 1, 9
+                  if W discarded on H: 
+                    after DA (__) D3 (D_): DA (__) D3 (D_) [3,5,11,16] / DA S4 D3 D8  / DA H8 D3 D8 / DA D8 D3 D7 / DA H7 D3 D8
+                      when 0 wins the DA: 
+                        if E did not discard on D: 
+                          after C2 (C_) CK (C_): C2 (C_) CK (C_) [11] / C2 C9 CK C8
+                            when 2 wins the CK: 
+                              after S6 (S_) S7 (S_): S6 (S_) S7 (S_) [11] / S6 S2 S7 S4
+                                when 0 wins the S7: 
+                                  after S9 (__) SK (S_): S9 (__) SK (S_) [11] / S9 H8 SK S3
+                                    when 2 wins the SK: 
+                                      after ST (S_) SJ (__): ST (S_) SJ (__) [11] / ST S5 SJ H9
+                                        when 0 wins the SJ: 
+                                          after SA (__) S8 (SQ): SA (__) S8 (SQ) [11] / SA D9 S8 SQ
+                                            when 0 wins the SA: HAND SUCCEEDED FOR: 11
+                        if E discarded on D: 
+                          after C2 (C_) CK (C_): C2 (C_) CK (C_) [3,5,16] / C2 C8 CK C7  / C2 C7 CK C8 / C2 C6 CK C9
+                            when 2 wins the CK: 
+                              after SK (S_) S7 (S_): SK (S_) S7 (S_) [3,5,16] / SK S3 S7 S2  / SK S2 S7 S3 / SK S2 S7 S3
+                                when 2 wins the SK: 
+                                  after S6 (S_) SA (S_): S6 (S_) SA (S_) [3,5,16] / S6 S5 SA SQ  / S6 SQ SA S4 / S6 S4 SA SQ
+                                    when 0 wins the SA: 
+                                      after S9 (__) S8 (__): S9 (__) S8 (__) [3,5,16] / S9 H8 S8 D9  / S9 S5 S8 D9 / S9 H8 S8 S5
+                                        when 0 wins the S9: 
+                                          after SJ (__) ST (__): SJ (__) ST (__) [3,5,16] / SJ H9 ST C9  / SJ H9 ST C9 / SJ C8 ST D9
+                                            when 0 wins the SJ: HAND SUCCEEDED FOR: 5, 16
+
+Line 5:
+Covers 14/20 (70.0%) [0, 1, 2, 3, 4, 6, 7, 8, 9, 11, 14, 15, 16, 18]
+Cross-Hand Deal Set Summary Report
+Total Deals: 14
+Invariant Rules for 10 card ending:
+  (None)
+Example Play (Board 0):
+  #1 (N) HA* H7 H3 H5
+  #2 (N) D2 D5 DK* D7
+  #3 (S) CK* C5 C2 C7
+  #4 (S) HK* H6 H2 D6
+  #5 (S) C3 C6 CA* C9
+  #6 (N) DA* D8 D3 H8
+  #7 (N) S7* S2 S6 S3
+  #8 (N) S9* S4 S8 S5
+  #9 (N) SJ SQ SK* C8
+  #10 (S) ST H9 SA* D9
+Example Failed Play (Board 10):
+  #1 (N) HA* H6 H3 H5
+  #2 (N) D2 D6 DK* D5
+  #3 (S) CK* C5 C2 C8
+  #4 (S) HK* H7 H2 H9
+  #5 (S) C3 C6 CA* C9
+  #6 (N) DA* D7 D3 D8
+  #7 (N) S7 S2 S6 SQ*
+
+  after HA (H_) H3 (H_): HA (H_) H3 (H_) [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19] / HA H7 H3 H5 / HA H7 H3 H5 / HA H6 H3 H5 / HA H5 H3 H7 / HA H6 H3 H5
+    when 0 wins the HA: 
+      after D2 (D_) DK (__): D2 (D_) DK (__) [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19] / D2 D5 DK D7 / D2 D8 DK D5 / D2 D6 DK D5 / D2 D5 DK D6 / D2 D5 DK D6
+        when 2 wins the DK: 
+          after CK (C_) C2 (C_): CK (C_) C2 (C_) [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19] / CK C5 C2 C7 / CK C5 C2 C6 / CK C5 C2 C6 / CK C6 C2 C5 / CK C5 C2 C7
+            when 2 wins the CK: 
+              after HK (__) H2 (__): HK (__) H2 (__) [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19] / HK H6 H2 D6 / HK H6 H2 H8 / HK H7 H2 H9 / HK D7 H2 H6 / HK H9 H2 H7
+                when 2 wins the HK: 
+                  if W did not discard on H: 
+                    after C3 (__) CA (C_): C3 (__) CA (C_) [0,1,2,4,6,7,8,9,10,12,13,14,15,17,18,19] / C3 C6 CA C9 / C3 D6 CA C7 / C3 C7 CA C8 / C3 C6 CA C8 / C3 C7 CA C8
+                      when 0 wins the CA: 
+                        if W did not discard on C: 
+                          after DA (__) D3 (__): DA (__) D3 (__) [0,2,4,6,7,8,10,12,14,15,17,18,19] / DA D8 D3 H8 / DA D9 D3 D7 / DA D8 D3 D7 / DA D8 D3 D9 / DA D6 D3 D8
+                            when 0 wins the DA: 
+                              after S7 (R_) SK (S_): S7 (R_) SK (S_) [15] / S7 D7 SK S3
+                                when 2 wins the SK: 
+                                  after ST (S_) S9 (__): ST (S_) S9 (__) [15] / ST S4 S9 D8
+                                    when 2 wins the ST: 
+                                      after S6 (S_) SJ (__): S6 (S_) SJ (__) [15] / S6 S5 SJ C7
+                                        when 0 wins the SJ: 
+                                          after SA (__) S8 (SQ): SA (__) S8 (SQ) [15] / SA D9 S8 SQ
+                                            when 0 wins the SA: HAND SUCCEEDED FOR: 15
+                              after S7 (S_) S6 (S_): S7 (S_) S6 (S_) [0,2,4,6,7,8,14,18] / S7 S2 S6 S3 / S7 S2 S6 S3 / S7 S5 S6 S2 / S7 S4 S6 S2 / S7 S2 S6 S4
+                                when 0 wins the S7: 
+                                  after S9 (SQ) SK (S_): S9 (SQ) SK (S_) [4] / S9 SQ SK S3
+                                    when 2 wins the SK: 
+                                      after ST (S_) SA (__): ST (S_) SA (__) [4] / ST S4 SA H8
+                                        when 0 wins the SA: 
+                                          after SJ (__) S8 (__): SJ (__) S8 (__) [4] / SJ D9 S8 C9
+                                            when 0 wins the SJ: HAND SUCCEEDED FOR: 4
+                                  after S9 (Sx) S8 (__): S9 (Sx) S8 (__) [0,2,6,7,8,14,18] / S9 S4 S8 S5 / S9 S4 S8 H8 / S9 S5 S8 S3 / S9 S3 S8 H8 / S9 S5 S8 S4
+                                    when 0 wins the S9: 
+                                      after SJ (S_) SK (__): SJ (S_) SK (__) [0,2,6,7,8,14,18] / SJ SQ SK C8 / SJ S5 SK D8 / SJ SQ SK H8 / SJ S5 SK H9 / SJ SQ SK H7
+                                        when 2 wins the SK: 
+                                          after ST (__) SA (__): ST (__) SA (__) [0,2,6,7,8,14,18] / ST H9 SA D9 / ST C9 SA SQ / ST H9 SA C9 / ST D9 SA SQ / ST D7 SA C8
+                                            when 0 wins the SA: HAND SUCCEEDED FOR: 0, 2, 6, 7, 8, 14, 18
+                        if W discarded on C: 
+                          after S7 (S_) SK (S_): S7 (S_) SK (S_) [1,9,13] / S7 S3 SK S2 / S7 S3 SK S2 / S7 S2 SK S3 
+                            when 2 wins the SK: 
+                              after ST (S_) S9 (__): ST (S_) S9 (__) [1,9] / ST S4 S9 C8 / ST S4 S9 C8
+                                when 2 wins the ST: 
+                                  after S6 (S_) SJ (__): S6 (S_) SJ (__) [1,9] / S6 S5 SJ H9 / S6 S5 SJ H8
+                                    when 0 wins the SJ: 
+                                      after DA (D_) D3 (D_): DA (D_) D3 (D_) [1,9] / DA D9 D3 D7 / DA D6 D3 D9
+                                        when 0 wins the DA: 
+                                          after SA (__) S8 (SQ): SA (__) S8 (SQ) [1,9] / SA C9 S8 SQ / SA C9 S8 SQ
+                                            when 0 wins the SA: HAND SUCCEEDED FOR: 1, 9
+                  if W discarded on H: 
+                    after D3 (D_) DA (__): D3 (D_) DA (__) [3,5,11,16] / D3 D8 DA H8 / D3 D8 DA C7  / D3 D7 DA D8 / D3 D8 DA H7
+                      when 0 wins the DA: 
+                        if E did not discard on D: 
+                          after S7 (S_) SK (S_): S7 (S_) SK (S_) [11] / S7 S4 SK S2
+                            when 2 wins the SK: 
+                              after ST (S_) S9 (__): ST (S_) S9 (__) [11] / ST S3 S9 H8
+                                when 2 wins the ST: 
+                                  after S6 (S_) SJ (__): S6 (S_) SJ (__) [11] / S6 S5 SJ D9
+                                    when 0 wins the SJ: 
+                                      after CA (C_) C3 (C_): CA (C_) C3 (C_) [11] / CA C9 C3 C8
+                                        when 0 wins the CA: 
+                                          after SA (__) S8 (SQ): SA (__) S8 (SQ) [11] / SA H9 S8 SQ
+                                            when 0 wins the SA: HAND SUCCEEDED FOR: 11
+                        if E discarded on D: 
+                          after CA (__) C3 (__): CA (__) C3 (__) [3,5,16] / CA C8 C3 C7 / CA H8 C3 C8  / CA C6 C3 C9
+                            when 0 wins the CA: 
+                              if E did not discard on C: 
+                                after S7 (S_) S6 (S_): S7 (S_) S6 (S_) [3,16] / S7 S2 S6 S3 / S7 S3 S6 S2
+                                  when 0 wins the S7: 
+                                    after S9 (S_) SK (S_): S9 (S_) SK (S_) [3,16] / S9 S4 SK S5 / S9 SQ SK S4
+                                      when 2 wins the SK: 
+                                        after ST (__) SA (__): ST (__) SA (__) [3,16] / ST D9 SA SQ / ST S5 SA H8
+                                          when 0 wins the SA: 
+                                            after SJ (__) S8 (__): SJ (__) S8 (__) [3,16] / SJ H9 S8 C9 / SJ C8 S8 D9
+                                              when 0 wins the SJ: HAND SUCCEEDED FOR: 3, 16
+                              if E discarded on C: 
+                                after S7 (S_) SK (S_): S7 (S_) SK (S_) [5] / S7 S3 SK S2 
+                                  when 2 wins the SK: 
+                                    after S6 (SQ) SA (S_): S6 (SQ) SA (S_) [5] / S6 SQ SA S4 
+                                      when 0 wins the SA: 
+                                        after S9 (S_) S8 (__): S9 (S_) S8 (__) [5] / S9 S5 S8 D9 
+                                          when 0 wins the S9: 
+                                            after SJ (__) ST (__): SJ (__) ST (__) [5] / SJ H9 ST C9 
+                                              when 0 wins the SJ: 
+
+Line 6:
+Covers 14/20 (70.0%) [0, 1, 2, 3, 4, 6, 7, 8, 9, 11, 14, 15, 16, 18]
+Cross-Hand Deal Set Summary Report
+Total Deals: 14
+Invariant Rules for 10 card ending:
+  (None)
+Example Play (Board 0):
+  #1 (N) DA* D5 D3 D7
+  #2 (N) H2 H7 HK* H5
+  #3 (S) DK* H6 D2 D6
+  #4 (S) H3 H8 HA* D8
+  #5 (N) C2 C7 CK* C5
+  #6 (S) C3 C6 CA* C9
+  #7 (N) S7* S2 S6 S3
+  #8 (N) SA* S4 S8 S5
+  #9 (N) S9 SQ SK* C8
+  #10 (S) ST H9 SJ* D9
+Example Failed Play (Board 10):
+  #1 (N) DA* D6 D3 D5
+  #2 (N) H2 H6 HK* H5
+  #3 (S) DK* D8 D2 D7
+  #4 (S) H3 H7 HA* H9
+  #5 (N) C2 C8 CK* C5
+  #6 (S) C3 C6 CA* C9
+  #7 (N) S7 S2 S6 SQ*
+
+  after DA (D_) D3 (__): DA (D_) D3 (__) [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19] / DA D5 D3 D7 / DA D8 D3 D5 / DA D6 D3 D5 / DA D5 D3 D6 / DA D5 D3 D6
+    when 0 wins the DA: 
+      after H2 (H_) HK (H_): H2 (H_) HK (H_) [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19] / H2 H7 HK H5 / H2 H7 HK H5 / H2 H6 HK H5 / H2 H5 HK H7 / H2 H6 HK H5
+        when 2 wins the HK: 
+          after DK (__) D2 (__): DK (__) D2 (__) [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19] / DK H6 D2 D6 / DK D6 D2 D9 / DK D7 D2 D9 / DK D7 D2 H6 / DK D7 D2 D8
+            when 2 wins the DK: 
+              if E did not discard on D: 
+                after H3 (__) HA (__): H3 (__) HA (__) [0,1,2,4,6,7,8,9,10,11,12,13,14,15,17] / H3 H8 HA D8 / H3 H6 HA H8 / H3 H7 HA H9 / H3 H9 HA H7 / H3 H6 HA D8
+                  when 0 wins the HA: 
+                    if W did not discard on H: 
+                      after C2 (C_) CK (C_): C2 (C_) CK (C_) [0,1,2,4,6,7,8,9,10,12,13,14,15,17] / C2 C7 CK C5 / C2 C6 CK C5 / C2 C6 CK C5 / C2 C7 CK C5 / C2 C5 CK C6
+                        when 2 wins the CK: 
+                          after C3 (__) CA (C_): C3 (__) CA (C_) [0,1,2,4,6,7,8,9,10,12,13,14,15,17] / C3 C6 CA C9 / C3 D7 CA C7 / C3 C7 CA C8 / C3 C6 CA C8 / C3 C7 CA C8
+                            when 0 wins the CA: 
+                              if W did not discard on C: 
+                                after S7 (R_) SK (S_): S7 (R_) SK (S_) [15] / S7 D7 SK S3
+                                  when 2 wins the SK: 
+                                    after ST (S_) S9 (__): ST (S_) S9 (__) [15] / ST S4 S9 D8
+                                      when 2 wins the ST: 
+                                        after S6 (S_) SJ (__): S6 (S_) SJ (__) [15] / S6 S5 SJ C7
+                                          when 0 wins the SJ: 
+                                            after SA (__) S8 (SQ): SA (__) S8 (SQ) [15] / SA D9 S8 SQ
+                                              when 0 wins the SA: HAND SUCCEEDED FOR: 15
+                                after S7 (S_) S6 (S_): S7 (S_) S6 (S_) [0,2,4,6,7,8,14] / S7 S2 S6 S3 / S7 S2 S6 S3 / S7 S5 S6 S2 / S7 S4 S6 S2 / S7 S2 S6 S4
+                                  when 0 wins the S7: 
+                                    after SA (S_) S8 (__): SA (S_) S8 (__) [0,2,4,6,7,8,14] / SA S4 S8 S5 / SA S4 S8 H8 / SA SQ S8 S3 / SA S5 S8 S3 / SA S3 S8 H8
+                                      when 0 wins the SA: 
+                                        if W did not discard on S: 
+                                          after S9 (R_) ST (S_): S9 (R_) ST (S_) [4] / S9 H8 ST S4
+                                            when 2 wins the ST: 
+                                              after SK (__) SJ (__): SK (__) SJ (__) [4] / SK C9 SJ D9
+                                                when 2 wins the SK: HAND SUCCEEDED FOR: 4
+                                          after S9 (SQ) SK (__): S9 (SQ) SK (__) [0,6,8] / S9 SQ SK C8 / S9 SQ SK H8 / S9 SQ SK H7
+                                            when 2 wins the SK: 
+                                              after ST (__) SJ (__): ST (__) SJ (__) [0,6,8] / ST H9 SJ D9 / ST H9 SJ C9 / ST D7 SJ C8
+                                                when 0 wins the SJ: HAND SUCCEEDED FOR: 0, 6, 8
+                                        if W discarded on S: 
+                                          after S9 (S_) ST (__): S9 (S_) ST (__) [2,7,14] / S9 S5 ST D8 / S9 S5 ST H9 / S9 S5 ST H8
+                                            when 2 wins the ST: 
+                                              after SK (__) SJ (SQ): SK (__) SJ (SQ) [2,7,14] / SK C9 SJ SQ / SK D9 SJ SQ / SK D9 SJ SQ
+                                                when 2 wins the SK: HAND SUCCEEDED FOR: 2, 7, 14
+                              if W discarded on C: 
+                                after S7 (S_) SK (S_): S7 (S_) SK (S_) [1,9,13] / S7 S3 SK S2 / S7 S3 SK S2 / S7 S2 SK S3 
+                                  when 2 wins the SK: 
+                                    after ST (S_) S9 (__): ST (S_) S9 (__) [1,9] / ST S4 S9 C8 / ST S4 S9 C8
+                                      when 2 wins the ST: 
+                                        after S6 (S_) SJ (__): S6 (S_) SJ (__) [1,9] / S6 S5 SJ H9 / S6 S5 SJ H8
+                                          when 0 wins the SJ: 
+                                            after SA (__) S8 (SQ): SA (__) S8 (SQ) [1,9] / SA C9 S8 SQ / SA C9 S8 SQ
+                                              when 0 wins the SA: HAND SUCCEEDED FOR: 1, 9
+                    if W discarded on H: 
+                      after C2 (C_) CK (C_): C2 (C_) CK (C_) [11] / C2 C7 CK C6
+                        when 2 wins the CK: 
+                          after S6 (S_) S7 (S_): S6 (S_) S7 (S_) [11] / S6 S2 S7 S4
+                            when 0 wins the S7: 
+                              after S9 (__) SK (S_): S9 (__) SK (S_) [11] / S9 H8 SK S3
+                                when 2 wins the SK: 
+                                  after ST (S_) SJ (__): ST (S_) SJ (__) [11] / ST S5 SJ D9
+                                    when 0 wins the SJ: 
+                                      after CA (C_) C3 (C_): CA (C_) C3 (C_) [11] / CA C9 C3 C8
+                                        when 0 wins the CA: 
+                                          after SA (__) S8 (SQ): SA (__) S8 (SQ) [11] / SA H9 S8 SQ
+                                            when 0 wins the SA: HAND SUCCEEDED FOR: 11
+              if E discarded on D: 
+                after S6 (S_) SA (S_): S6 (S_) SA (S_) [3,5,16,18,19] / S6 S3 SA S2 / S6 S2 SA S3  / S6 S2 SA S3 / S6 S3 SA S2 / S6 S4 SA S2 
+                  when 0 wins the SA: 
+                    after C2 (C_) CK (C_): C2 (C_) CK (C_) [3,5,16,18,19] / C2 C5 CK C6 / C2 C5 CK C6  / C2 C5 CK C7 / C2 C5 CK C6 / C2 C5 CK C6 
+                      when 2 wins the CK: 
+                        after H3 (__) HA (H_): H3 (__) HA (H_) [3,5,16,18,19] / H3 D8 HA H8 / H3 SQ HA H8  / H3 D8 HA H7 / H3 H8 HA H9 / H3 H9 HA H7 
+                          when 0 wins the HA: 
+                            after S7 (SQ) SK (S_): S7 (SQ) SK (S_) [16] / S7 SQ SK S4
+                              when 2 wins the SK: 
+                                after S8 (S_) S9 (__): S8 (S_) S9 (__) [16] / S8 S5 S9 C6
+                                  when 0 wins the S9: 
+                                    after CA (C_) C3 (C_): CA (C_) C3 (C_) [16] / CA C8 C3 C9
+                                      when 0 wins the CA: 
+                                        after SJ (__) ST (__): SJ (__) ST (__) [16] / SJ H8 ST D9
+                                          when 0 wins the SJ: HAND SUCCEEDED FOR: 16
+                            after S7 (Sx) S8 (__): S7 (Sx) S8 (__) [3,5,18] / S7 S4 S8 S5 / S7 S4 S8 C8  / S7 S4 S8 D7
+                              when 2 wins the S8: 
+                                after C3 (C_) CA (C_): C3 (C_) CA (C_) [3,5,18] / C3 C7 CA C8 / C3 C9 CA C7  / C3 C7 CA C8
+                                  when 0 wins the CA: 
+                                    after S9 (SQ) SK (__): S9 (SQ) SK (__) [3] / S9 SQ SK D9
+                                      when 2 wins the SK: 
+                                        after ST (__) SJ (__): ST (__) SJ (__) [3] / ST C9 SJ H9
+                                          when 0 wins the SJ: HAND SUCCEEDED FOR: 3
+                                    after S9 (Sx) ST (__): S9 (Sx) ST (__) [5,18] / S9 S5 ST D8  / S9 S5 ST D8
+                                      when 2 wins the ST: 
+                                        after SK (__) SJ (__): SK (__) SJ (__) [5,18] / SK D9 SJ H9  / SK C9 SJ SQ
+                                          when 2 wins the SK: HAND SUCCEEDED FOR: 18

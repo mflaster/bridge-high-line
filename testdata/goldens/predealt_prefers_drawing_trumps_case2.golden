@@ -1,0 +1,23 @@
+# Setup: SetPredealtBoards: leads side suit when opponents are void in trumps
+# Hand 0: S A; H -; D -; C AQ;
+# Hand 1: 
+# Hand 2: S 2; H -; D -; C 32;
+# Hand 3: 
+# Unknown cards: S -; H -; D 432; C K98;
+# Trump: S
+Covers 4/4 (100.0%) [0, 1, 2, 3]
+Cross-Hand Deal Set Summary Report
+Total Deals: 4
+Invariant Rules for 3 card ending:
+  (None)
+Example Play (Board 0):
+  #1 (S) C2 C8 CQ* C9
+  #2 (N) CA* D3 C3 CK
+  #3 (N) SA* D4 S2 D2
+
+  after C2 (C_) CQ (C_): C2 (C_) CQ (C_) [0,1,2,3] / C2 C8 CQ C9 / C2 C8 CQ C9 / C2 C8 CQ C9 / C2 C8 CQ C9
+    when 0 wins the CQ: 
+      after CA (__) C3 (CK): CA (__) C3 (CK) [0,1,2,3] / CA D3 C3 CK / CA D3 C3 CK / CA D3 C3 CK / CA D3 C3 CK
+        when 0 wins the CA: 
+          after SA (__) S2 (__): SA (__) S2 (__) [0,1,2,3] / SA D4 S2 D2 / SA D4 S2 D2 / SA D4 S2 D2 / SA D4 S2 D2
+            when 0 wins the SA: HAND SUCCEEDED FOR: 0, 1, 2, 3

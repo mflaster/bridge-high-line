@@ -1,0 +1,370 @@
+# Setup: Preset restricted_choice (7S, 52-card fuzzy)
+# Hand 0: S AT987; H AK; D AKQ; C AKQ;
+# Hand 1: 
+# Hand 2: S K654; H QJT; D JT9; C JT9;
+# Hand 3: 
+# Unknown cards: S QJ32; H 98765432; D 8765432; C 8765432;
+# Trump: S
+Line 1:
+Covers 4/10 (40.0%) [0, 4, 5, 9]
+Cross-Hand Deal Set Summary Report
+Total Deals: 4
+Invariant Rules for 13 card ending:
+  - ShortestLength(S) >= 2 (holds: 40%, success when holds: 100%)
+  - hand 1 length in S is between 2 and 3 (holds: 60%, success when holds: 67%)
+  - hand 1 length in S is between 2 and 4 (holds: 60%, success when holds: 67%)
+  - ShortestLength(H) <= 3 (holds: 70%, success when holds: 57%)
+  - hand 1 length in D is between 0 and 4 (holds: 70%, success when holds: 57%)
+  - hand 1 length in D is between 2 and 4 (holds: 70%, success when holds: 57%)
+  - the hand with the SJ also has at most 4 D (holds: 70%, success when holds: 57%)
+  - the hand with the SJ also has at least 3 C (holds: 70%, success when holds: 57%)
+  - the hand with the SQ also has at least 3 D (holds: 70%, success when holds: 57%)
+Example Play (Board 0):
+  #1 (N) ST S2 SK* S3
+  #2 (S) S4 SQ SA* SJ
+  #3 (N) CQ* C2 CT C8
+  #4 (N) DQ* D3 DT D2
+  #5 (N) HK* H5 HT H2
+  #6 (N) CK* C3 CJ H3
+  #7 (N) DK* D4 DJ D5
+  #8 (N) CA* C4 C9 D6
+  #9 (N) DA* C5 D9 D7
+  #10 (N) HA* H8 HJ H4
+  #11 (N) S7* C6 S5 H6
+  #12 (N) S8* C7 S6 D8
+  #13 (N) S9* H9 HQ H7
+Example Failed Play (Board 3):
+  #1 (N) ST S2 SK* S3
+  #2 (S) S4 SJ SA* C2
+  #3 (N) CQ* C3 CT C4
+  #4 (N) DQ* D2 DT D3
+  #5 (N) HK* H3 HT H2
+  #6 (N) CK* C6 CJ C5
+  #7 (N) DK* D6 DJ D4
+  #8 (N) CA* C7 C9 D5
+  #9 (N) DA* H4 D9 D7
+  #10 (N) HA* H6 HJ H5
+  #11 (N) S7 H7 S5 SQ*
+
+  after ST (S_) SK (S_): ST (S_) SK (S_) [0,2,4,5,7,9] / ST S2 SK S3 / ST SJ SK S2  / ST S3 SK S2 / ST S2 SK SJ / ST SQ SK S2 
+    when 2 wins the SK: 
+      after S4 (SX) SA (S_): S4 (SX) SA (S_) [0,4,5,9] / S4 SQ SA SJ / S4 SJ SA SQ / S4 SQ SA S3 / S4 SJ SA SQ
+        when 0 wins the SA: 
+          after CQ (C_) CT (C_): CQ (C_) CT (C_) [0,4,5,9] / CQ C2 CT C8 / CQ C2 CT C4 / CQ C3 CT C2 / CQ C2 CT C3
+            when 0 wins the CQ: 
+              after DQ (D_) DT (D_): DQ (D_) DT (D_) [0,4,5,9] / DQ D3 DT D2 / DQ D3 DT D2 / DQ D3 DT D2 / DQ D4 DT D2
+                when 0 wins the DQ: 
+                  after HK (H_) HT (H_): HK (H_) HT (H_) [0,4,5,9] / HK H5 HT H2 / HK H2 HT H4 / HK H3 HT H2 / HK H3 HT H2
+                    when 0 wins the HK: 
+                      after CK (C_) CJ (__): CK (C_) CJ (__) [0,4,5,9] / CK C3 CJ H3 / CK C3 CJ C5 / CK C4 CJ C5 / CK C5 CJ C4
+                        when 0 wins the CK: 
+                          after DK (D_) DJ (D_): DK (D_) DJ (D_) [0,4,5,9] / DK D4 DJ D5 / DK D5 DJ D4 / DK D4 DJ D5 / DK D5 DJ D3
+                            when 0 wins the DK: 
+                              after CA (C_) C9 (__): CA (C_) C9 (__) [0,4,5,9] / CA C4 C9 D6 / CA C6 C9 C7 / CA C8 C9 C6 / CA C7 C9 C6
+                                when 0 wins the CA: 
+                                  after DA (__) D9 (D_): DA (__) D9 (D_) [0,4,5,9] / DA C5 D9 D7 / DA D8 D9 D6 / DA D6 D9 D7 / DA D7 D9 D6
+                                    when 0 wins the DA: 
+                                      after HA (H_) HJ (H_): HA (H_) HJ (H_) [0,4,5,9] / HA H8 HJ H4 / HA H3 HJ H5 / HA H6 HJ H4 / HA H5 HJ H4
+                                        when 0 wins the HA: 
+                                          after S7 (__) S5 (__): S7 (__) S5 (__) [0,4,5,9] / S7 C6 S5 H6 / S7 H6 S5 D7 / S7 H7 S5 C7 / S7 D8 S5 H6
+                                            when 0 wins the S7: 
+                                              after S8 (__) S6 (__): S8 (__) S6 (__) [0,4,5,9] / S8 C7 S6 D8 / S8 H8 S6 C8 / S8 H8 S6 D8 / S8 C8 S6 H8
+                                                when 0 wins the S8: 
+                                                  after S9 (__) HQ (__): S9 (__) HQ (__) [0,4,5,9] / S9 H9 HQ H7 / S9 H9 HQ H7 / S9 H9 HQ H5 / S9 H7 HQ H9
+                                                    when 0 wins the S9: HAND SUCCEEDED FOR: 0, 4, 5, 9
+      after S4 (Sx) S7 (__): S4 (Sx) S7 (__) [2,7] / S4 S3 S7 D2  / S4 S3 S7 D4 
+        when 0 wins the S7: 
+          after SA (__) S5 (SX): SA (__) S5 (SX) [2,7] / SA D3 S5 SQ  / SA H3 S5 SJ 
+            when 0 wins the SA: 
+              after CQ (C_) CT (C_): CQ (C_) CT (C_) [2,7] / CQ C4 CT C2  / CQ C3 CT C2 
+                when 0 wins the CQ: 
+                  after DQ (D_) DT (D_): DQ (D_) DT (D_) [2,7] / DQ D4 DT D5  / DQ D5 DT D2 
+                    when 0 wins the DQ: 
+                      after HK (H_) HT (H_): HK (H_) HT (H_) [2,7] / HK H2 HT H3  / HK H4 HT H2 
+                        when 0 wins the HK: 
+                          after CK (C_) CJ (C_): CK (C_) CJ (C_) [2,7] / CK C6 CJ C3  / CK C4 CJ C5 
+                            when 0 wins the CK: 
+                              after DK (D_) DJ (__): DK (D_) DJ (__) [2,7] / DK D6 DJ C5  / DK D6 DJ D3 
+                                when 0 wins the DK: 
+                                  after CA (__) C9 (C_): CA (__) C9 (C_) [2,7] / CA H6 C9 C7  / CA C7 C9 C6 
+                                    when 0 wins the CA: 
+                                      after DA (D_) D9 (__): DA (D_) D9 (__) [2,7] / DA D7 D9 C8  / DA D7 D9 C8 
+                                        when 0 wins the DA: 
+                                          after HA (H_) HJ (H_): HA (H_) HJ (H_) [2,7] / HA H4 HJ H5  / HA H6 HJ H5 
+                                            when 0 wins the HA: 
+                                              after S8 (__) S6 (__): S8 (__) S6 (__) [2,7] / S8 D8 S6 H9  / S8 H7 S6 H8 
+                                                when 0 wins the S8: 
+                                                  after S9 (__) HQ (__): S9 (__) HQ (__) [2,7] / S9 H8 HQ H7  / S9 D8 HQ H9 
+                                                    when 0 wins the S9: 
+
+Line 2:
+Covers 4/10 (40.0%) [0, 4, 5, 9]
+Cross-Hand Deal Set Summary Report
+Total Deals: 4
+Invariant Rules for 13 card ending:
+  - ShortestLength(S) >= 2 (holds: 40%, success when holds: 100%)
+  - hand 1 length in S is between 2 and 3 (holds: 60%, success when holds: 67%)
+  - hand 1 length in S is between 2 and 4 (holds: 60%, success when holds: 67%)
+  - ShortestLength(H) <= 3 (holds: 70%, success when holds: 57%)
+  - hand 1 length in D is between 0 and 4 (holds: 70%, success when holds: 57%)
+  - hand 1 length in D is between 2 and 4 (holds: 70%, success when holds: 57%)
+  - the hand with the SJ also has at most 4 D (holds: 70%, success when holds: 57%)
+  - the hand with the SJ also has at least 3 C (holds: 70%, success when holds: 57%)
+  - the hand with the SQ also has at least 3 D (holds: 70%, success when holds: 57%)
+Example Play (Board 0):
+  #1 (N) SA* S2 S4 S3
+  #2 (N) ST SJ SK* SQ
+  #3 (S) CT C8 CQ* C2
+  #4 (N) DQ* D3 DT D2
+  #5 (N) HK* H5 HT H2
+  #6 (N) CK* C3 CJ H3
+  #7 (N) DK* D4 DJ D5
+  #8 (N) CA* C4 C9 D6
+  #9 (N) DA* C5 D9 D7
+  #10 (N) HA* H8 HJ H4
+  #11 (N) S7* C6 S5 H6
+  #12 (N) S8* C7 S6 D8
+  #13 (N) S9* H9 HQ H7
+Example Failed Play (Board 3):
+  #1 (N) SA* S2 S4 S3
+  #2 (N) ST C2 SK* SQ
+  #3 (S) CT C4 CQ* C3
+  #4 (N) DQ* D2 DT D3
+  #5 (N) HK* H3 HT H2
+  #6 (N) CK* C6 CJ C5
+  #7 (N) DK* D6 DJ D4
+  #8 (N) CA* C7 C9 D5
+  #9 (N) DA* H4 D9 D7
+  #10 (N) HA* H6 HJ H5
+  #11 (N) S7 H7 S5 SJ*
+
+  after SA (S_) S4 (S_): SA (S_) S4 (S_) [0,4,5,8,9] / SA S2 S4 S3 / SA S3 S4 S2 / SA S2 S4 SJ / SA S2 S4 SJ  / SA S2 S4 S3
+    when 0 wins the SA: 
+      after ST (S_) SK (SX): ST (S_) SK (SX) [0,4,5,9] / ST SJ SK SQ / ST SQ SK SJ / ST S3 SK SQ / ST SQ SK SJ
+        when 2 wins the SK: 
+          after CT (C_) CQ (C_): CT (C_) CQ (C_) [0,4,5,9] / CT C8 CQ C2 / CT C4 CQ C2 / CT C2 CQ C3 / CT C3 CQ C2
+            when 0 wins the CQ: 
+              after DQ (D_) DT (D_): DQ (D_) DT (D_) [0,4,5,9] / DQ D3 DT D2 / DQ D3 DT D2 / DQ D3 DT D2 / DQ D4 DT D2
+                when 0 wins the DQ: 
+                  after HK (H_) HT (H_): HK (H_) HT (H_) [0,4,5,9] / HK H5 HT H2 / HK H2 HT H4 / HK H3 HT H2 / HK H3 HT H2
+                    when 0 wins the HK: 
+                      after CK (C_) CJ (__): CK (C_) CJ (__) [0,4,5,9] / CK C3 CJ H3 / CK C3 CJ C5 / CK C4 CJ C5 / CK C5 CJ C4
+                        when 0 wins the CK: 
+                          after DK (D_) DJ (D_): DK (D_) DJ (D_) [0,4,5,9] / DK D4 DJ D5 / DK D5 DJ D4 / DK D4 DJ D5 / DK D5 DJ D3
+                            when 0 wins the DK: 
+                              after CA (C_) C9 (__): CA (C_) C9 (__) [0,4,5,9] / CA C4 C9 D6 / CA C6 C9 C7 / CA C8 C9 C6 / CA C7 C9 C6
+                                when 0 wins the CA: 
+                                  after DA (__) D9 (D_): DA (__) D9 (D_) [0,4,5,9] / DA C5 D9 D7 / DA D8 D9 D6 / DA D6 D9 D7 / DA D7 D9 D6
+                                    when 0 wins the DA: 
+                                      after HA (H_) HJ (H_): HA (H_) HJ (H_) [0,4,5,9] / HA H8 HJ H4 / HA H3 HJ H5 / HA H6 HJ H4 / HA H5 HJ H4
+                                        when 0 wins the HA: 
+                                          after S7 (__) S5 (__): S7 (__) S5 (__) [0,4,5,9] / S7 C6 S5 H6 / S7 H6 S5 D7 / S7 H7 S5 C7 / S7 D8 S5 H6
+                                            when 0 wins the S7: 
+                                              after S8 (__) S6 (__): S8 (__) S6 (__) [0,4,5,9] / S8 C7 S6 D8 / S8 H8 S6 C8 / S8 H8 S6 D8 / S8 C8 S6 H8
+                                                when 0 wins the S8: 
+                                                  after S9 (__) HQ (__): S9 (__) HQ (__) [0,4,5,9] / S9 H9 HQ H7 / S9 H9 HQ H7 / S9 H9 HQ H5 / S9 H7 HQ H9
+                                                    when 0 wins the S9: HAND SUCCEEDED FOR: 0, 4, 5, 9
+
+Line 3:
+Covers 4/10 (40.0%) [0, 4, 5, 9]
+Cross-Hand Deal Set Summary Report
+Total Deals: 4
+Invariant Rules for 13 card ending:
+  - ShortestLength(S) >= 2 (holds: 40%, success when holds: 100%)
+  - hand 1 length in S is between 2 and 3 (holds: 60%, success when holds: 67%)
+  - hand 1 length in S is between 2 and 4 (holds: 60%, success when holds: 67%)
+  - ShortestLength(H) <= 3 (holds: 70%, success when holds: 57%)
+  - hand 1 length in D is between 0 and 4 (holds: 70%, success when holds: 57%)
+  - hand 1 length in D is between 2 and 4 (holds: 70%, success when holds: 57%)
+  - the hand with the SJ also has at most 4 D (holds: 70%, success when holds: 57%)
+  - the hand with the SJ also has at least 3 C (holds: 70%, success when holds: 57%)
+  - the hand with the SQ also has at least 3 D (holds: 70%, success when holds: 57%)
+Example Play (Board 0):
+  #1 (N) CQ* C2 CT C8
+  #2 (N) SA* S2 S4 S3
+  #3 (N) ST SJ SK* SQ
+  #4 (S) DT D2 DQ* D3
+  #5 (N) HK* H5 HT H2
+  #6 (N) CK* C3 CJ H3
+  #7 (N) DK* D4 DJ D5
+  #8 (N) CA* C4 C9 D6
+  #9 (N) DA* C5 D9 D7
+  #10 (N) HA* H8 HJ H4
+  #11 (N) S7* C6 S5 H6
+  #12 (N) S8* C7 S6 D8
+  #13 (N) S9* H9 HQ H7
+Example Failed Play (Board 2):
+  #1 (N) CQ* C4 CT C2
+  #2 (N) SA* SJ S4 S2
+  #3 (N) ST D2 SK* S3
+  #4 (S) DT D5 DQ* D3
+  #5 (N) HK* H2 HT H3
+  #6 (N) CK* C6 CJ C3
+  #7 (N) DK* D4 DJ C5
+  #8 (N) CA* D6 C9 C7
+  #9 (N) DA* D7 D9 C8
+  #10 (N) HA* H4 HJ H5
+  #11 (N) S7 H6 S5 SQ*
+
+  after CQ (C_) CT (C_): CQ (C_) CT (C_) [0,2,4,5,7,8,9] / CQ C2 CT C8 / CQ C4 CT C2  / CQ C2 CT C4 / CQ C3 CT C2 / CQ C3 CT C2 
+    when 0 wins the CQ: 
+      after SA (S_) S4 (S_): SA (S_) S4 (S_) [0,4,5,8,9] / SA S2 S4 S3 / SA S3 S4 S2 / SA S2 S4 SQ / SA S2 S4 SJ  / SA S2 S4 S3
+        when 0 wins the SA: 
+          after ST (S_) SK (SX): ST (S_) SK (SX) [0,4,5,9] / ST SJ SK SQ / ST SQ SK SJ / ST S3 SK SJ / ST SQ SK SJ
+            when 2 wins the SK: 
+              after DT (D_) DQ (D_): DT (D_) DQ (D_) [0,4,5,9] / DT D2 DQ D3 / DT D2 DQ D3 / DT D2 DQ D3 / DT D2 DQ D4
+                when 0 wins the DQ: 
+                  after HK (H_) HT (H_): HK (H_) HT (H_) [0,4,5,9] / HK H5 HT H2 / HK H2 HT H4 / HK H3 HT H2 / HK H3 HT H2
+                    when 0 wins the HK: 
+                      after CK (C_) CJ (__): CK (C_) CJ (__) [0,4,5,9] / CK C3 CJ H3 / CK C3 CJ C5 / CK C4 CJ C5 / CK C5 CJ C4
+                        when 0 wins the CK: 
+                          after DK (D_) DJ (D_): DK (D_) DJ (D_) [0,4,5,9] / DK D4 DJ D5 / DK D5 DJ D4 / DK D4 DJ D5 / DK D5 DJ D3
+                            when 0 wins the DK: 
+                              after CA (C_) C9 (__): CA (C_) C9 (__) [0,4,5,9] / CA C4 C9 D6 / CA C6 C9 C7 / CA C8 C9 C6 / CA C7 C9 C6
+                                when 0 wins the CA: 
+                                  after DA (__) D9 (D_): DA (__) D9 (D_) [0,4,5,9] / DA C5 D9 D7 / DA D8 D9 D6 / DA D6 D9 D7 / DA D7 D9 D6
+                                    when 0 wins the DA: 
+                                      after HA (H_) HJ (H_): HA (H_) HJ (H_) [0,4,5,9] / HA H8 HJ H4 / HA H3 HJ H5 / HA H6 HJ H4 / HA H5 HJ H4
+                                        when 0 wins the HA: 
+                                          after S7 (__) S5 (__): S7 (__) S5 (__) [0,4,5,9] / S7 C6 S5 H6 / S7 H6 S5 D7 / S7 H7 S5 C7 / S7 D8 S5 H6
+                                            when 0 wins the S7: 
+                                              after S8 (__) S6 (__): S8 (__) S6 (__) [0,4,5,9] / S8 C7 S6 D8 / S8 H8 S6 C8 / S8 H8 S6 D8 / S8 C8 S6 H8
+                                                when 0 wins the S8: 
+                                                  after S9 (__) HQ (__): S9 (__) HQ (__) [0,4,5,9] / S9 H9 HQ H7 / S9 H9 HQ H7 / S9 H9 HQ H5 / S9 H7 HQ H9
+                                                    when 0 wins the S9: HAND SUCCEEDED FOR: 0, 4, 5, 9
+
+Line 4:
+Covers 4/10 (40.0%) [0, 4, 5, 9]
+Cross-Hand Deal Set Summary Report
+Total Deals: 4
+Invariant Rules for 13 card ending:
+  - ShortestLength(S) >= 2 (holds: 40%, success when holds: 100%)
+  - hand 1 length in S is between 2 and 3 (holds: 60%, success when holds: 67%)
+  - hand 1 length in S is between 2 and 4 (holds: 60%, success when holds: 67%)
+  - ShortestLength(H) <= 3 (holds: 70%, success when holds: 57%)
+  - hand 1 length in D is between 0 and 4 (holds: 70%, success when holds: 57%)
+  - hand 1 length in D is between 2 and 4 (holds: 70%, success when holds: 57%)
+  - the hand with the SJ also has at most 4 D (holds: 70%, success when holds: 57%)
+  - the hand with the SJ also has at least 3 C (holds: 70%, success when holds: 57%)
+  - the hand with the SQ also has at least 3 D (holds: 70%, success when holds: 57%)
+Example Play (Board 0):
+  #1 (N) DQ* D3 DT D2
+  #2 (N) SA* S2 S4 S3
+  #3 (N) ST SJ SK* SQ
+  #4 (S) CT C8 CQ* C2
+  #5 (N) HK* H5 HT H2
+  #6 (N) CK* C3 CJ H3
+  #7 (N) DK* D4 DJ D5
+  #8 (N) CA* C4 C9 D6
+  #9 (N) DA* C5 D9 D7
+  #10 (N) HA* H8 HJ H4
+  #11 (N) S7* C6 S5 H6
+  #12 (N) S8* C7 S6 D8
+  #13 (N) S9* H9 HQ H7
+Example Failed Play (Board 3):
+  #1 (N) DQ* D2 DT D3
+  #2 (N) SA* S2 S4 S3
+  #3 (N) ST C2 SK* SQ
+  #4 (S) CT C4 CQ* C3
+  #5 (N) HK* H3 HT H2
+  #6 (N) CK* C6 CJ C5
+  #7 (N) DK* D6 DJ D4
+  #8 (N) CA* C7 C9 D5
+  #9 (N) DA* H4 D9 D7
+  #10 (N) HA* H6 HJ H5
+  #11 (N) S7 H7 S5 SJ*
+
+  after DQ (D_) DT (D_): DQ (D_) DT (D_) [0,2,4,5,7,8,9] / DQ D3 DT D2 / DQ D2 DT D5  / DQ D3 DT D2 / DQ D3 DT D2 / DQ D4 DT D2 
+    when 0 wins the DQ: 
+      after SA (S_) S4 (S_): SA (S_) S4 (S_) [0,4,5,8,9] / SA S2 S4 S3 / SA S3 S4 S2 / SA S2 S4 SQ / SA S2 S4 SJ  / SA S2 S4 S3
+        when 0 wins the SA: 
+          after ST (S_) SK (SX): ST (S_) SK (SX) [0,4,5,9] / ST SJ SK SQ / ST SQ SK SJ / ST S3 SK SJ / ST SQ SK SJ
+            when 2 wins the SK: 
+              after CT (C_) CQ (C_): CT (C_) CQ (C_) [0,4,5,9] / CT C8 CQ C2 / CT C4 CQ C2 / CT C2 CQ C3 / CT C3 CQ C2
+                when 0 wins the CQ: 
+                  after HK (H_) HT (H_): HK (H_) HT (H_) [0,4,5,9] / HK H5 HT H2 / HK H2 HT H4 / HK H3 HT H2 / HK H3 HT H2
+                    when 0 wins the HK: 
+                      after CK (C_) CJ (__): CK (C_) CJ (__) [0,4,5,9] / CK C3 CJ H3 / CK C3 CJ C5 / CK C4 CJ C5 / CK C5 CJ C4
+                        when 0 wins the CK: 
+                          after DK (D_) DJ (D_): DK (D_) DJ (D_) [0,4,5,9] / DK D4 DJ D5 / DK D5 DJ D4 / DK D4 DJ D5 / DK D5 DJ D3
+                            when 0 wins the DK: 
+                              after CA (C_) C9 (__): CA (C_) C9 (__) [0,4,5,9] / CA C4 C9 D6 / CA C6 C9 C7 / CA C8 C9 C6 / CA C7 C9 C6
+                                when 0 wins the CA: 
+                                  after DA (__) D9 (D_): DA (__) D9 (D_) [0,4,5,9] / DA C5 D9 D7 / DA D8 D9 D6 / DA D6 D9 D7 / DA D7 D9 D6
+                                    when 0 wins the DA: 
+                                      after HA (H_) HJ (H_): HA (H_) HJ (H_) [0,4,5,9] / HA H8 HJ H4 / HA H3 HJ H5 / HA H6 HJ H4 / HA H5 HJ H4
+                                        when 0 wins the HA: 
+                                          after S7 (__) S5 (__): S7 (__) S5 (__) [0,4,5,9] / S7 C6 S5 H6 / S7 H6 S5 D7 / S7 H7 S5 C7 / S7 D8 S5 H6
+                                            when 0 wins the S7: 
+                                              after S8 (__) S6 (__): S8 (__) S6 (__) [0,4,5,9] / S8 C7 S6 D8 / S8 H8 S6 C8 / S8 H8 S6 D8 / S8 C8 S6 H8
+                                                when 0 wins the S8: 
+                                                  after S9 (__) HQ (__): S9 (__) HQ (__) [0,4,5,9] / S9 H9 HQ H7 / S9 H9 HQ H7 / S9 H9 HQ H5 / S9 H7 HQ H9
+                                                    when 0 wins the S9: HAND SUCCEEDED FOR: 0, 4, 5, 9
+
+Line 5:
+Covers 4/10 (40.0%) [0, 4, 5, 9]
+Cross-Hand Deal Set Summary Report
+Total Deals: 4
+Invariant Rules for 13 card ending:
+  - ShortestLength(S) >= 2 (holds: 40%, success when holds: 100%)
+  - hand 1 length in S is between 2 and 3 (holds: 60%, success when holds: 67%)
+  - hand 1 length in S is between 2 and 4 (holds: 60%, success when holds: 67%)
+  - ShortestLength(H) <= 3 (holds: 70%, success when holds: 57%)
+  - hand 1 length in D is between 0 and 4 (holds: 70%, success when holds: 57%)
+  - hand 1 length in D is between 2 and 4 (holds: 70%, success when holds: 57%)
+  - the hand with the SJ also has at most 4 D (holds: 70%, success when holds: 57%)
+  - the hand with the SJ also has at least 3 C (holds: 70%, success when holds: 57%)
+  - the hand with the SQ also has at least 3 D (holds: 70%, success when holds: 57%)
+Example Play (Board 0):
+  #1 (N) HK* H5 HT H2
+  #2 (N) SA* S2 S4 S3
+  #3 (N) ST SJ SK* SQ
+  #4 (S) CT C8 CQ* C2
+  #5 (N) DQ* D3 DT D2
+  #6 (N) CK* C3 CJ H3
+  #7 (N) DK* D4 DJ D5
+  #8 (N) CA* C4 C9 D6
+  #9 (N) DA* C5 D9 D7
+  #10 (N) HA* H8 HJ H4
+  #11 (N) S7* C6 S5 H6
+  #12 (N) S8* C7 S6 D8
+  #13 (N) S9* H9 HQ H7
+Example Failed Play (Board 2):
+  #1 (N) HK* H2 HT H3
+  #2 (N) SA* SJ S4 S2
+  #3 (N) ST D2 SK* S3
+  #4 (S) CT C2 CQ* C4
+  #5 (N) DQ* D3 DT D5
+  #6 (N) CK* C6 CJ C3
+  #7 (N) DK* D4 DJ C5
+  #8 (N) CA* D6 C9 C7
+  #9 (N) DA* D7 D9 C8
+  #10 (N) HA* H4 HJ H5
+  #11 (N) S7 H6 S5 SQ*
+
+  after HK (H_) HT (H_): HK (H_) HT (H_) [0,2,4,5,7,8,9] / HK H5 HT H2 / HK H2 HT H3  / HK H2 HT H4 / HK H3 HT H2 / HK H3 HT H2 
+    when 0 wins the HK: 
+      after SA (S_) S4 (S_): SA (S_) S4 (S_) [0,4,5,8,9] / SA S2 S4 S3 / SA S3 S4 S2 / SA S2 S4 SJ / SA S2 S4 SJ  / SA S2 S4 S3
+        when 0 wins the SA: 
+          after ST (S_) SK (SX): ST (S_) SK (SX) [0,4,5,9] / ST SJ SK SQ / ST SQ SK SJ / ST S3 SK SQ / ST SQ SK SJ
+            when 2 wins the SK: 
+              after CT (C_) CQ (C_): CT (C_) CQ (C_) [0,4,5,9] / CT C8 CQ C2 / CT C4 CQ C2 / CT C2 CQ C3 / CT C3 CQ C2
+                when 0 wins the CQ: 
+                  after DQ (D_) DT (D_): DQ (D_) DT (D_) [0,4,5,9] / DQ D3 DT D2 / DQ D3 DT D2 / DQ D3 DT D2 / DQ D4 DT D2
+                    when 0 wins the DQ: 
+                      after CK (C_) CJ (__): CK (C_) CJ (__) [0,4,5,9] / CK C3 CJ H3 / CK C3 CJ C5 / CK C4 CJ C5 / CK C5 CJ C4
+                        when 0 wins the CK: 
+                          after DK (D_) DJ (D_): DK (D_) DJ (D_) [0,4,5,9] / DK D4 DJ D5 / DK D5 DJ D4 / DK D4 DJ D5 / DK D5 DJ D3
+                            when 0 wins the DK: 
+                              after CA (C_) C9 (__): CA (C_) C9 (__) [0,4,5,9] / CA C4 C9 D6 / CA C6 C9 C7 / CA C8 C9 C6 / CA C7 C9 C6
+                                when 0 wins the CA: 
+                                  after DA (__) D9 (D_): DA (__) D9 (D_) [0,4,5,9] / DA C5 D9 D7 / DA D8 D9 D6 / DA D6 D9 D7 / DA D7 D9 D6
+                                    when 0 wins the DA: 
+                                      after HA (H_) HJ (H_): HA (H_) HJ (H_) [0,4,5,9] / HA H8 HJ H4 / HA H3 HJ H5 / HA H6 HJ H4 / HA H5 HJ H4
+                                        when 0 wins the HA: 
+                                          after S7 (__) S5 (__): S7 (__) S5 (__) [0,4,5,9] / S7 C6 S5 H6 / S7 H6 S5 D7 / S7 H7 S5 C7 / S7 D8 S5 H6
+                                            when 0 wins the S7: 
+                                              after S8 (__) S6 (__): S8 (__) S6 (__) [0,4,5,9] / S8 C7 S6 D8 / S8 H8 S6 C8 / S8 H8 S6 D8 / S8 C8 S6 H8
+                                                when 0 wins the S8: 
+                                                  after S9 (__) HQ (__): S9 (__) HQ (__) [0,4,5,9] / S9 H9 HQ H7 / S9 H9 HQ H7 / S9 H9 HQ H5 / S9 H7 HQ H9
+                                                    when 0 wins the S9: HAND SUCCEEDED FOR: 0, 4, 5, 9

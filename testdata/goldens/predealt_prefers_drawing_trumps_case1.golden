@@ -1,0 +1,90 @@
+# Setup: SetPredealtBoards: prefers drawing trumps when all else equal (opponents hold trumps)
+# Hand 0: S A2; H -; D -; C K2;
+# Hand 1: 
+# Hand 2: S K3; H -; D -; C A3;
+# Hand 3: 
+# Unknown cards: S 7654; H -; D -; C QT98;
+# Trump: S
+Line 1:
+Covers 8/8 (100.0%) [0, 1, 2, 3, 4, 5, 6, 7]
+Cross-Hand Deal Set Summary Report
+Total Deals: 8
+Invariant Rules for 4 card ending:
+  (None)
+Example Play (Board 0):
+  #1 (S) SK* S4 S2 S6
+  #2 (S) S3 S5 SA* S7
+  #3 (N) CK* C8 C3 CT
+  #4 (N) C2 C9 CA* CQ
+
+  after SK (S_) S2 (S_): SK (S_) S2 (S_) [0,1,2,3,4,5,6,7] / SK S4 S2 S6 / SK S4 S2 S5 / SK S4 S2 S6 / SK S4 S2 S5 / SK S4 S2 S6
+    when 2 wins the SK: 
+      after S3 (S_) SA (S_): S3 (S_) SA (S_) [0,1,2,3,4,5,6,7] / S3 S5 SA S7 / S3 S6 SA S7 / S3 S5 SA S7 / S3 S6 SA S7 / S3 S5 SA S7
+        when 0 wins the SA: 
+          after CK (C_) C3 (C_): CK (C_) C3 (C_) [0,1,2,3,4,5,6,7] / CK C8 C3 CT / CK C9 C3 C8 / CK C8 C3 CT / CK C9 C3 C8 / CK C8 C3 CT
+            when 0 wins the CK: 
+              after C2 (C_) CA (CX): C2 (C_) CA (CX) [0,1,2,3,4,5,6,7] / C2 C9 CA CQ / C2 CQ CA CT / C2 C9 CA CQ / C2 CQ CA CT / C2 C9 CA CQ
+                when 2 wins the CA: HAND SUCCEEDED FOR: 0, 1, 2, 3, 4, 5, 6, 7
+
+Line 2:
+Covers 8/8 (100.0%) [0, 1, 2, 3, 4, 5, 6, 7]
+Cross-Hand Deal Set Summary Report
+Total Deals: 8
+Invariant Rules for 4 card ending:
+  (None)
+Example Play (Board 0):
+  #1 (S) S3 S4 SA* S6
+  #2 (N) S2 S7 SK* S5
+  #3 (S) C3 CT CK* C8
+  #4 (N) C2 C9 CA* CQ
+
+  after S3 (S_) SA (S_): S3 (S_) SA (S_) [0,1,2,3,4,5,6,7] / S3 S4 SA S6 / S3 S4 SA S5 / S3 S4 SA S6 / S3 S4 SA S5 / S3 S4 SA S6
+    when 0 wins the SA: 
+      after S2 (S_) SK (S_): S2 (S_) SK (S_) [0,1,2,3,4,5,6,7] / S2 S7 SK S5 / S2 S7 SK S6 / S2 S7 SK S5 / S2 S7 SK S6 / S2 S7 SK S5
+        when 2 wins the SK: 
+          after C3 (C_) CK (C_): C3 (C_) CK (C_) [0,1,2,3,4,5,6,7] / C3 CT CK C8 / C3 C8 CK C9 / C3 CT CK C8 / C3 C8 CK C9 / C3 CT CK C8
+            when 0 wins the CK: 
+              after C2 (C_) CA (CX): C2 (C_) CA (CX) [0,1,2,3,4,5,6,7] / C2 C9 CA CQ / C2 CQ CA CT / C2 C9 CA CQ / C2 CQ CA CT / C2 C9 CA CQ
+                when 2 wins the CA: HAND SUCCEEDED FOR: 0, 1, 2, 3, 4, 5, 6, 7
+
+Line 3:
+Covers 8/8 (100.0%) [0, 1, 2, 3, 4, 5, 6, 7]
+Cross-Hand Deal Set Summary Report
+Total Deals: 8
+Invariant Rules for 4 card ending:
+  (None)
+Example Play (Board 0):
+  #1 (S) C3 CT CK* C8
+  #2 (N) S2 S6 SK* S4
+  #3 (S) S3 S5 SA* S7
+  #4 (N) C2 C9 CA* CQ
+
+  after C3 (C_) CK (C_): C3 (C_) CK (C_) [0,1,2,3,4,5,6,7] / C3 CT CK C8 / C3 C8 CK C9 / C3 CT CK C8 / C3 C8 CK C9 / C3 CT CK C8
+    when 0 wins the CK: 
+      after S2 (S_) SK (S_): S2 (S_) SK (S_) [0,1,2,3,4,5,6,7] / S2 S6 SK S4 / S2 S5 SK S4 / S2 S6 SK S4 / S2 S5 SK S4 / S2 S6 SK S4
+        when 2 wins the SK: 
+          after S3 (S_) SA (S_): S3 (S_) SA (S_) [0,1,2,3,4,5,6,7] / S3 S5 SA S7 / S3 S6 SA S7 / S3 S5 SA S7 / S3 S6 SA S7 / S3 S5 SA S7
+            when 0 wins the SA: 
+              after C2 (C_) CA (CX): C2 (C_) CA (CX) [0,1,2,3,4,5,6,7] / C2 C9 CA CQ / C2 CQ CA CT / C2 C9 CA CQ / C2 CQ CA CT / C2 C9 CA CQ
+                when 2 wins the CA: HAND SUCCEEDED FOR: 0, 1, 2, 3, 4, 5, 6, 7
+
+Line 4:
+Covers 8/8 (100.0%) [0, 1, 2, 3, 4, 5, 6, 7]
+Cross-Hand Deal Set Summary Report
+Total Deals: 8
+Invariant Rules for 4 card ending:
+  (None)
+Example Play (Board 0):
+  #1 (S) CA* CT C2 C8
+  #2 (S) SK* S4 S2 S6
+  #3 (S) S3 S5 SA* S7
+  #4 (N) CK* C9 C3 CQ
+
+  after CA (C_) C2 (C_): CA (C_) C2 (C_) [0,1,2,3,4,5,6,7] / CA CT C2 C8 / CA C8 C2 C9 / CA CT C2 C8 / CA C8 C2 C9 / CA CT C2 C8
+    when 2 wins the CA: 
+      after SK (S_) S2 (S_): SK (S_) S2 (S_) [0,1,2,3,4,5,6,7] / SK S4 S2 S6 / SK S4 S2 S5 / SK S4 S2 S6 / SK S4 S2 S5 / SK S4 S2 S6
+        when 2 wins the SK: 
+          after S3 (S_) SA (S_): S3 (S_) SA (S_) [0,1,2,3,4,5,6,7] / S3 S5 SA S7 / S3 S6 SA S7 / S3 S5 SA S7 / S3 S6 SA S7 / S3 S5 SA S7
+            when 0 wins the SA: 
+              after CK (C_) C3 (CX): CK (C_) C3 (CX) [0,1,2,3,4,5,6,7] / CK C9 C3 CQ / CK CQ C3 CT / CK C9 C3 CQ / CK CQ C3 CT / CK C9 C3 CQ
+                when 0 wins the CK: HAND SUCCEEDED FOR: 0, 1, 2, 3, 4, 5, 6, 7

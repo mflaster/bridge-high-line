@@ -383,6 +383,12 @@ struct LineFinderTestCase {
   std::string description;
   std::vector<std::shared_ptr<HandRequirements>> reqs1;
   std::vector<std::shared_ptr<HandRequirements>> reqs3;
+  std::vector<std::string> cur_trick;
+  std::vector<BoardState> predealt_boards;
+  std::vector<std::pair<std::string, std::string>> would_bid1;
+  std::vector<std::pair<std::string, std::string>> would_bid3;
+  bool expect_unmakeable = false;
+  int threads = 0;
 };
 
 void RunLineFinderTestCase(const LineFinderTestCase &tc) {
@@ -409,17 +415,47 @@ void RunLineFinderTestCase(const LineFinderTestCase &tc) {
     min_tricks = total_cards > 0 ? total_cards / 4 : 0;
   }
 
-  LineFinder lf(tc.num_iters);
-  if (!tc.reqs1.empty() || !tc.reqs3.empty()) {
-    lf.SetRequirements(tc.reqs1, tc.reqs3);
+  int iters = !tc.predealt_boards.empty()
+                  ? static_cast<int>(tc.predealt_boards.size())
+                  : tc.num_iters;
+  LineFinder lf(iters);
+  if (!tc.predealt_boards.empty()) {
+    lf.SetPredealtBoards(tc.predealt_boards);
+  }
+
+  std::vector<std::shared_ptr<HandRequirements>> reqs1 = tc.reqs1;
+  std::vector<std::shared_ptr<HandRequirements>> reqs3 = tc.reqs3;
+  for (const auto &[bid, after] : tc.would_bid1) {
+    reqs1.push_back(std::make_shared<WouldBid>(bid, after));
+  }
+  for (const auto &[bid, after] : tc.would_bid3) {
+    reqs3.push_back(std::make_shared<WouldBid>(bid, after));
+  }
+  if (!reqs1.empty() || !reqs3.empty()) {
+    lf.SetRequirements(reqs1, reqs3);
   }
 
   std::vector<CardType> cur_trick;
+  cur_trick.reserve(tc.cur_trick.size());
+  for (const std::string &card_str : tc.cur_trick) {
+    cur_trick.push_back(Card::ParseStringCard(card_str));
+  }
+
   std::vector<ConditionalLine> lines =
-      lf.Solve(min_tricks, hands, unknown, tc.leader, tc.trump, cur_trick);
+      tc.threads > 0
+          ? lf.Solve(min_tricks, hands, unknown, tc.leader, tc.trump, cur_trick,
+                     tc.threads)
+          : lf.Solve(min_tricks, hands, unknown, tc.leader, tc.trump,
+                     cur_trick);
 
   std::cout << "Found lines: " << lines.size() << "\n";
   ASSERT_TRUE(!lines.empty());
+  if (tc.expect_unmakeable) {
+    EXPECT_EQ(lines[0].CoveredBoards(), 0);
+  }
+  if (unknown == 0 && tc.predealt_boards.empty()) {
+    EXPECT_FALSE(lines[0].has_summary());
+  }
 
   std::string desc = tc.description;
   if (desc.empty()) {
@@ -1132,6 +1168,10 @@ TEST(LineFinderTest,
     }
   }
   EXPECT_TRUE(found_falsecarded_ct_split);
+  REQUIRE_GOLDEN_LINE_RESULT(
+      lines, "predealt_abandons_falsecarded_split.golden", hands, unknown,
+      SPADES,
+      "SetPredealtBoards: abandons falsecarded CT split while preserving E discard condition");
 }
 
 TEST(LineFinderTest, LineFinder_PrefersDrawingTrumpsWhenAllElseEqual) {
@@ -1177,6 +1217,10 @@ TEST(LineFinderTest, LineFinder_PrefersDrawingTrumpsWhenAllElseEqual) {
     ASSERT_EQ(sub->conditions().size(), 1u);
     std::string t2 = sub->conditions()[0].first->Describe(true);
     EXPECT_NE(t2.find("SA"), std::string::npos) << t2;
+    REQUIRE_GOLDEN_LINE_RESULT(
+        lines, "predealt_prefers_drawing_trumps_case1.golden", hands, unknown,
+        SPADES,
+        "SetPredealtBoards: prefers drawing trumps when all else equal (opponents hold trumps)");
   }
 
   // Case 2: Opponents are void in trumps (Spades). Cashing the trump SA
@@ -1214,6 +1258,10 @@ TEST(LineFinderTest, LineFinder_PrefersDrawingTrumpsWhenAllElseEqual) {
     std::string t1 = lines[0].conditions()[0].first->Describe(true);
     EXPECT_NE(t1.find("C"), std::string::npos) << t1;
     EXPECT_EQ(t1.find("SA"), std::string::npos) << t1;
+    REQUIRE_GOLDEN_LINE_RESULT(
+        lines, "predealt_prefers_drawing_trumps_case2.golden", hands, unknown,
+        SPADES,
+        "SetPredealtBoards: leads side suit when opponents are void in trumps");
   }
 }
 
@@ -1254,6 +1302,10 @@ TEST(LineFinderTest, LineFinder_BranchOnGoodCardNonTouchingEquivalentSpots) {
   EXPECT_EQ(lines[0].CoveredFinalBoards(), 20) << desc;
   EXPECT_NE(desc.find("if C6 is good"), std::string::npos) << desc;
   EXPECT_NE(desc.find("if C6 is not good"), std::string::npos) << desc;
+  REQUIRE_GOLDEN_LINE_RESULT(
+      lines, "predealt_branch_on_good_card_non_touching.golden", hands, unknown,
+      SPADES,
+      "SetPredealtBoards: branch on good card with non-touching equivalent spots");
 }
 
 TEST(LineFinderTest, LineFinder_MissingDefenderShiftDoesNotConfuseStep2) {
@@ -1297,6 +1349,9 @@ TEST(LineFinderTest, LineFinder_MissingDefenderShiftDoesNotConfuseStep2) {
   ASSERT_FALSE(lines.empty());
   std::string desc = lines[0].Describe(0);
   EXPECT_EQ(lines[0].CoveredFinalBoards(), 5) << desc;
+  REQUIRE_GOLDEN_LINE_RESULT(
+      lines, "predealt_missing_defender_shift.golden", hands, unknown, CLUBS,
+      "SetPredealtBoards: missing defender shift does not confuse Step 2");
 }
 
 TEST(LineFinderTest, LineFinder_MissingWinnerAfterOvertakeDoesNotConfuseStep2) {
@@ -1345,6 +1400,10 @@ TEST(LineFinderTest, LineFinder_MissingWinnerAfterOvertakeDoesNotConfuseStep2) {
   std::string desc = lines[0].Describe(0);
   EXPECT_EQ(lines[0].CoveredFinalBoards(), 4) << desc;
   EXPECT_EQ(desc.find("if 3 wins the "), std::string::npos) << desc;
+  REQUIRE_GOLDEN_LINE_RESULT(
+      lines, "predealt_missing_winner_after_overtake.golden", hands, unknown,
+      NOTRUMP,
+      "SetPredealtBoards: missing winner after overtake does not confuse Step 2");
 }
 
 TEST(LineFinderTest, LineFinder_Hand15TrumpCoverAndFalsecardResistance) {
@@ -1463,6 +1522,10 @@ TEST(LineFinderTest, LineFinder_Hand15TrumpCoverAndFalsecardResistance) {
   EXPECT_EQ(last_step.unmatched_seat, EAST) << last_step.trick_str;
   ASSERT_FALSE(last_step.unmatched_card.empty());
   EXPECT_NE(last_step.unmatched_card[0], 'H') << last_step.trick_str;
+  REQUIRE_GOLDEN_LINE_RESULT(
+      lines, "predealt_hand15_trump_cover_falsecard.golden", hands, unknown,
+      HEARTS,
+      "SetPredealtBoards: Hand 15 trump cover and falsecard resistance");
 }
 
 TEST(LineFinderTest, LineFinder_FinalistOutOfSampleEvalDeterministicAndHand15) {
@@ -1691,6 +1754,10 @@ TEST(LineFinderTest,
     EXPECT_NE(desc.find("after (C_) CQ (C_) C2:"), std::string::npos) << desc;
     EXPECT_NE(desc.find("after HT (H_) HA (H_):"), std::string::npos) << desc;
     EXPECT_EQ(desc.find("CQ (C_) CA:"), std::string::npos) << desc;
+    REQUIRE_GOLDEN_LINE_RESULT(
+        lines, "predealt_defender_lead_with_dummy_trump.golden", hands, unknown,
+        HEARTS,
+        "SetPredealtBoards: defender lead multi-suit return with dummy trump HT");
   }
 
   // 2. Twin hand where dummy has NO trumps: declarer handles multi-suit
@@ -1729,6 +1796,10 @@ TEST(LineFinderTest,
     EXPECT_NE(desc.find("after (CJ) CQ (C_) CA:"), std::string::npos) << desc;
     EXPECT_NE(desc.find("after HA (H_) S2 (H_):"), std::string::npos) << desc;
     EXPECT_NE(desc.find("after (C_) CQ (C_) C2:"), std::string::npos) << desc;
+    REQUIRE_GOLDEN_LINE_RESULT(
+        lines, "predealt_defender_lead_no_dummy_trump.golden", hands, unknown,
+        HEARTS,
+        "SetPredealtBoards: defender lead multi-suit return without dummy trump");
   }
 }
 
@@ -1814,6 +1885,9 @@ TEST(LineFinderTest, LineFinder_Hand15PitchLineOverruffsSmallRuffsWithHT) {
   }
   EXPECT_TRUE(saw_unsplit_ruff);
   EXPECT_TRUE(saw_pitch_with_overruff);
+  REQUIRE_GOLDEN_LINE_RESULT(
+      lines, "predealt_hand15_pitch_overruff_ht.golden", hands, unknown, HEARTS,
+      "SetPredealtBoards: Hand 15 pitch line overruffs small ruffs with HT");
 }
 
 TEST(LineFinderTest, LineFinder_Hand15ProgressiveSearchFindsMultiBranchLines) {
@@ -1861,5 +1935,212 @@ TEST(LineFinderTest, LineFinder_Hand15ProgressiveSearchFindsMultiBranchLines) {
     EXPECT_EQ(adv_made, line.CoveredFinalBoards()) << line.Describe(0);
   }
   EXPECT_TRUE(saw_multi_branch);
+  REQUIRE_GOLDEN_LINE_RESULT(
+      lines, "predealt_hand15_progressive_multi_branch.golden", hands, unknown,
+      HEARTS,
+      "SetPredealtBoards: Hand 15 progressive search finds multi-branch lines");
+}
+
+TEST(LineFinderTest, LineFinder_FourHandMakeableOmitsSummary) {
+  std::vector<uint64_t> hands = {
+      ParseHand("S AQ;"),
+      ParseHand("S 54;"),
+      ParseHand("S 87;"),
+      ParseHand("S KJ;"),
+  };
+  LineFinder lf(1);
+  std::vector<ConditionalLine> lines =
+      lf.Solve(1, hands, /*unknown_cards=*/0, /*leader=*/0, SPADES);
+  ASSERT_FALSE(lines.empty());
+  std::string desc = lines[0].Describe(0);
+  EXPECT_NE(desc.find("Covers 1/1 (100.0%)"), std::string::npos) << desc;
+  EXPECT_EQ(desc.find("Cross-Hand Deal Set Summary Report"), std::string::npos)
+      << desc;
+  EXPECT_FALSE(lines[0].has_summary());
+  REQUIRE_GOLDEN_LINE_RESULT(
+      lines, "four_hand_makeable.golden", hands, 0ULL, SPADES,
+      "Four-hand makeable deal emits Covers 1/1 (100.0%) without summary report");
+}
+
+TEST(LineFinderTest, LineFinder_FourHandUnmakeableEmptyCurTrick) {
+  RunLineFinderTestCase({
+      .name = "four_hand_unmakeable_empty_cur_trick",
+      .trump = SPADES,
+      .leader = 0,
+      .min_tricks = 2,
+      .num_iters = 1,
+      .hand0 = "S AQ;",
+      .hand1 = "S 54;",
+      .hand2 = "S 87;",
+      .hand3 = "S KJ;",
+      .description =
+          "Four-hand unmakeable deal with empty cur_trick emits Covers 0/1 (0.0%)",
+      .expect_unmakeable = true,
+  });
+}
+
+TEST(LineFinderTest, Preset_RestrictedChoice) {
+  RunLineFinderTestCase({
+      .name = "preset_restricted_choice",
+      .trump = SPADES,
+      .leader = NORTH,
+      .min_tricks = 13,
+      .num_iters = 10,
+      .hand0 = "S AT987; H AK; D AKQ; C AKQ;",
+      .hand2 = "S K654; H QJT; D JT9; C JT9;",
+      .unknown_cards = "S QJ32 H 98765432 D 8765432 C 8765432",
+      .description = "Preset restricted_choice (7S, 52-card fuzzy)",
+  });
+}
+
+TEST(LineFinderTest, Preset_Mollo6S) {
+  RunLineFinderTestCase({
+      .name = "preset_mollo_6s",
+      .trump = SPADES,
+      .leader = EAST,
+      .min_tricks = 12,
+      .num_iters = 10,
+      .hand0 = "S AKJT83; H AKQ; D -; C A652;",
+      .hand1 = "D Q;",
+      .hand2 = "S Q52; H JT984; D K2; C 874;",
+      .hand3 = "D A;",
+      .unknown_cards = "S 9764 H 76532 D JT9876543 C KQJT93",
+      .description = "Preset mollo_6s (6S, 52-card fuzzy, cur_trick DQ)",
+      .cur_trick = {"DQ"},
+  });
+}
+
+TEST(LineFinderTest, Preset_TwoWayFinesse) {
+  RunLineFinderTestCase({
+      .name = "preset_two_way_finesse",
+      .trump = NOTRUMP,
+      .leader = NORTH,
+      .min_tricks = 10,
+      .num_iters = 20,
+      .hand0 = "S AJ97; H A2; D A2; C A2;",
+      .hand2 = "S KT86; H K3; D K3; C K3;",
+      .unknown_cards = "S Q5432 H 98765 D 98765 C 98765",
+      .description = "Preset two_way_finesse (10-card NT fuzzy)",
+  });
+}
+
+TEST(LineFinderTest, Preset_Hand8_261014) {
+  RunLineFinderTestCase({
+      .name = "preset_hand_8_261014",
+      .trump = HEARTS,
+      .leader = WEST,
+      .min_tricks = 9,
+      .num_iters = 10,
+      .hand0 = "S Q; H KJT52; D J83; C KQ9;",
+      .hand2 = "S KT9543; H A97; D K; C 75;",
+      .hand3 = "S -; H -; D -; C J;",
+      .unknown_cards = "S AJ8762 H Q8643 D AQT976542 C T86",
+      .description = "Preset hand_8_261014 (12-card hearts fuzzy, cur_trick CJ)",
+      .cur_trick = {"CJ"},
+  });
+}
+
+TEST(LineFinderTest, Preset_Hand6_261014_Fuzzy) {
+  RunLineFinderTestCase({
+      .name = "preset_hand_6_261014_fuzzy",
+      .trump = SPADES,
+      .leader = EAST,
+      .min_tricks = 11,
+      .num_iters = 10,
+      .hand0 = "S AJ8765; H J85; D -; C KJ86;",
+      .hand1 = "S -; H AKQ; D -; C -;",
+      .hand2 = "S KT9; H 93; D AQ853; C AQ9;",
+      .hand3 = "S -; H 642; D -; C -;",
+      .unknown_cards = "S Q432 H T7 D KJT97642 C T75432",
+      .description =
+          "Preset hand_6_261014 (52-card spades fuzzy, cur_trick HA, WouldBid)",
+      .cur_trick = {"HA"},
+      .would_bid1 = {{"X", "P 1S"}},
+      .would_bid3 = {{"P", ""}},
+  });
+}
+
+TEST(LineFinderTest, Preset_Hand6_261014_ActualDeal) {
+  RunLineFinderTestCase({
+      .name = "preset_hand_6_261014_actual_deal",
+      .trump = SPADES,
+      .leader = EAST,
+      .min_tricks = 11,
+      .num_iters = 1,
+      .hand0 = "S AJ8765; H J85; D -; C KJ86;",
+      .hand1 = "S Q3; H AKQ; D KJ96; C 7543;",
+      .hand2 = "S KT9; H 93; D AQ853; C AQ9;",
+      .hand3 = "S 42; H T7642; D T742; C T2;",
+      .description =
+          "Preset hand_6_261014 actual_deal (52-card four-hand, cur_trick HA)",
+      .cur_trick = {"HA"},
+  });
+}
+
+TEST(LineFinderTest, Preset_7S_1021_Fuzzy) {
+  RunLineFinderTestCase({
+      .name = "preset_7s_1021_fuzzy",
+      .trump = SPADES,
+      .leader = EAST,
+      .min_tricks = 13,
+      .num_iters = 10,
+      .hand0 = "S AK87; H AK6; D 8; C AK642;",
+      .hand1 = "S 9; H -; D -; C -;",
+      .hand2 = "S QJ64; H J95; D AKQT; C J7;",
+      .unknown_cards = "S T532 H QT87432 D J9765432 C QT9853",
+      .description = "Preset 7s_1021 (52-card spades fuzzy, cur_trick S9)",
+      .cur_trick = {"S9"},
+  });
+}
+
+TEST(LineFinderTest, Preset_7S_1021_ActualDeal) {
+  RunLineFinderTestCase({
+      .name = "preset_7s_1021_actual_deal",
+      .trump = SPADES,
+      .leader = EAST,
+      .min_tricks = 13,
+      .num_iters = 1,
+      .hand0 = "S AK87; H AK6; D 8; C AK642;",
+      .hand1 = "S T9; H T84; D J765; C QT93;",
+      .hand2 = "S QJ64; H J95; D AKQT; C J7;",
+      .hand3 = "S 532; H Q732; D 9432; C 85;",
+      .description =
+          "Preset 7s_1021 actual_deal (52-card four-hand, cur_trick S9)",
+      .cur_trick = {"S9"},
+  });
+}
+
+TEST(LineFinderTest, Preset_Hand15_261028_Fuzzy) {
+  RunLineFinderTestCase({
+      .name = "preset_hand_15_261028_fuzzy",
+      .trump = HEARTS,
+      .leader = EAST,
+      .min_tricks = 10,
+      .num_iters = 20,
+      .hand0 = "S -; H T96; D KQ85; C AQJ4;",
+      .hand1 = "S 2; H -; D -; C -;",
+      .hand2 = "S 8; H AJ7542; D A6; C K8;",
+      .unknown_cards = "S T75 H KQ83 D JT97432 C T976532",
+      .description =
+          "Preset hand_15_261028 (11-card hearts fuzzy, cur_trick S2)",
+      .cur_trick = {"S2"},
+  });
+}
+
+TEST(LineFinderTest, Preset_Hand15_261028_ActualDeal) {
+  RunLineFinderTestCase({
+      .name = "preset_hand_15_261028_actual_deal",
+      .trump = HEARTS,
+      .leader = EAST,
+      .min_tricks = 10,
+      .num_iters = 1,
+      .hand0 = "S -; H T96; D KQ85; C AQJ4;",
+      .hand1 = "S 752; H K83; D J2; C T32;",
+      .hand2 = "S 8; H AJ7542; D A6; C K8;",
+      .hand3 = "S T; H Q; D T9743; C 9765;",
+      .description =
+          "Preset hand_15_261028 actual_deal (11-card four-hand, cur_trick S2)",
+      .cur_trick = {"S2"},
+  });
 }
 

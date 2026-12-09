@@ -1,0 +1,10 @@
+# Setup: Four-hand unmakeable deal with empty cur_trick emits Covers 0/1 (0.0%)
+# Hand 0: S AQ; H -; D -; C -;
+# Hand 1: S 54; H -; D -; C -;
+# Hand 2: S 87; H -; D -; C -;
+# Hand 3: S KJ; H -; D -; C -;
+# Trump: S
+Covers 0/1 (0.0%) []
+Example Play (Board 0):
+  #1 (N) SA* S4 S7 SJ
+SA (S_) S7 (SJ) [0] / SA S4 S7 SJ 
