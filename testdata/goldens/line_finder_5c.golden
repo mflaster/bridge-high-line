@@ -1,0 +1,131 @@
+# Setup: LineFinder5c: lines for spade contract, Hand 0 on lead
+# Hand 0: S KT2; H -; D 32; C -;
+# Hand 1: 
+# Hand 2: S AJ987; H -; D -; C -;
+# Hand 3: 
+# Unknown cards: S Q654; H -; D 987654; C -;
+# Trump: S
+Line 1:
+Covers 13/20 (65.0%) [0, 2, 3, 4, 5, 6, 7, 8, 9, 11, 13, 14, 16]
+Cross-Hand Deal Set Summary Report
+Total Deals: 13
+Invariant Rules for 5 card ending:
+  - the hand with the SQ also has at most 2 S (holds: 65%, success when holds: 100%)
+Example Play (Board 0):
+  #1 (N) ST S4 SA* SQ
+  #2 (S) SJ D4 SK* S5
+  #3 (N) S2 S6 S7* D6
+  #4 (S) S8* D7 D2 D5
+  #5 (S) S9* D9 D3 D8
+Example Failed Play (Board 1):
+  #1 (N) ST S4 SA* S5
+  #2 (S) SJ S6 SK* D4
+  #3 (N) S2 D5 S7 SQ*
+
+  after ST (S_) SA (S_): ST (S_) SA (S_) [0,1,2,3,4,5,6,7,8,9,11,13,14,15,16,17,18,19] / ST S4 SA SQ / ST S4 SA S5  / ST S4 SA S5 / ST SQ SA S4 / ST S4 SA S5
+    when 2 wins the SA: 
+      after SJ (__) SK (__): SJ (__) SK (__) [0,2,3,4,5,6,7,8,9,11,13,14,16] / SJ D4 SK S5 / SJ S6 SK SQ / SJ S5 SK D6 / SJ SQ SK S6 / SJ S6 SK SQ
+        when 0 wins the SK: 
+          after S2 (__) S7 (__): S2 (__) S7 (__) [0,2,3,4,5,6,7,8,9,11,13,14,16] / S2 S6 S7 D6 / S2 D5 S7 D4 / S2 D7 S7 S6 / S2 D4 S7 D7 / S2 D5 S7 D4
+            when 2 wins the S7: 
+              after S8 (__) D2 (__): S8 (__) D2 (__) [0,2,3,4,5,6,7,8,9,11,13,14,16] / S8 D7 D2 D5 / S8 D7 D2 D6 / S8 D4 D2 D8 / S8 D8 D2 D5 / S8 D6 D2 D7
+                when 2 wins the S8: 
+                  after S9 (__) D3 (__): S9 (__) D3 (__) [0,2,3,4,5,6,7,8,9,11,13,14,16] / S9 D9 D3 D8 / S9 D8 D3 D9 / S9 D5 D3 D9 / S9 D9 D3 D6 / S9 D8 D3 D9
+                    when 2 wins the S9: HAND SUCCEEDED FOR: 0, 2, 3, 4, 5, 6, 7, 8, 9, 11, 13, 14, 16
+
+Line 2:
+Covers 13/20 (65.0%) [0, 2, 3, 4, 5, 6, 7, 8, 9, 11, 13, 14, 16]
+Cross-Hand Deal Set Summary Report
+Total Deals: 13
+Invariant Rules for 5 card ending:
+  - the hand with the SQ also has at most 2 S (holds: 65%, success when holds: 100%)
+Example Play (Board 0):
+  #1 (N) S2 S4 SA* SQ
+  #2 (S) S7 D4 SK* S5
+  #3 (N) ST* S6 S8 D6
+  #4 (N) D2 D5 SJ* D7
+  #5 (S) S9* D9 D3 D8
+Example Failed Play (Board 1):
+  #1 (N) S2 S4 SA* S5
+  #2 (S) S7 S6 SK* D4
+  #3 (N) ST D5 S8 SQ*
+
+  after S2 (S_) SA (S_): S2 (S_) SA (S_) [0,1,2,3,4,5,6,7,8,9,11,13,14,15,16,17,18,19] / S2 S4 SA SQ / S2 S4 SA S5  / S2 S4 SA S5 / S2 SQ SA S4 / S2 S4 SA S5
+    when 2 wins the SA: 
+      after S7 (__) SK (__): S7 (__) SK (__) [0,2,3,4,5,6,7,8,9,11,13,14,16] / S7 D4 SK S5 / S7 S6 SK SQ / S7 S5 SK D6 / S7 SQ SK S6 / S7 S6 SK SQ
+        when 0 wins the SK: 
+          after ST (__) S8 (__): ST (__) S8 (__) [0,2,3,4,5,6,7,8,9,11,13,14,16] / ST S6 S8 D6 / ST D5 S8 D4 / ST D7 S8 S6 / ST D4 S8 D7 / ST D5 S8 D4
+            when 0 wins the ST: 
+              if W did not discard on S: 
+                after D2 (D_) S9 (D_): D2 (D_) S9 (D_) [3] / D2 D8 S9 D4
+                  when 2 wins the S9: 
+                    after SJ (__) D3 (__): SJ (__) D3 (__) [3] / SJ D5 D3 D9
+                      when 2 wins the SJ: HAND SUCCEEDED FOR: 3
+              if W discarded on S: 
+                after D2 (D_) SJ (D_): D2 (D_) SJ (D_) [0,2,4,5,6,7,8,9,11,13,14,16] / D2 D5 SJ D7 / D2 D6 SJ D7 / D2 D5 SJ D8 / D2 D7 SJ D6 / D2 D7 SJ D5
+                  when 2 wins the SJ: 
+                    after S9 (__) D3 (__): S9 (__) D3 (__) [0,2,4,5,6,7,8,9,11,13,14,16] / S9 D9 D3 D8 / S9 D8 D3 D9 / S9 D9 D3 D6 / S9 D8 D3 D9 / S9 D9 D3 D8
+                      when 2 wins the S9: HAND SUCCEEDED FOR: 0, 2, 4, 5, 6, 7, 8, 9, 11, 13, 14, 16
+
+Line 3:
+Covers 13/20 (65.0%) [0, 2, 3, 4, 5, 6, 7, 8, 9, 11, 13, 14, 16]
+Cross-Hand Deal Set Summary Report
+Total Deals: 13
+Invariant Rules for 5 card ending:
+  - the hand with the SQ also has at most 2 S (holds: 65%, success when holds: 100%)
+Example Play (Board 0):
+  #1 (N) SK* S4 S7 SQ
+  #2 (N) S2 S5 SA* D4
+  #3 (S) S8 D6 ST* S6
+  #4 (N) D2 D5 SJ* D7
+  #5 (S) S9* D9 D3 D8
+Example Failed Play (Board 1):
+  #1 (N) SK* S4 S7 S5
+  #2 (N) S2 D4 SA* S6
+  #3 (S) S8 SQ* ST D5
+
+  after SK (S_) S7 (S_): SK (S_) S7 (S_) [0,2,3,4,5,6,7,8,9,10,11,12,13,14,16] / SK S4 S7 SQ / SK S4 S7 S5 / SK SQ S7 S4 / SK S4 S7 S5 / SK S5 S7 S4
+    when 0 wins the SK: 
+      after S2 (__) SA (__): S2 (__) SA (__) [0,2,3,4,5,6,7,8,9,11,13,14,16] / S2 S5 SA D4 / S2 SQ SA S6 / S2 D6 SA S5 / S2 S6 SA SQ / S2 SQ SA S6
+        when 2 wins the SA: 
+          after S8 (__) ST (__): S8 (__) ST (__) [0,2,3,4,5,6,7,8,9,11,13,14,16] / S8 D6 ST S6 / S8 D4 ST D5 / S8 S6 ST D7 / S8 D7 ST D4 / S8 D4 ST D5
+            when 0 wins the ST: 
+              if W did not discard on S: 
+                after D2 (D_) S9 (D_): D2 (D_) S9 (D_) [3] / D2 D8 S9 D4
+                  when 2 wins the S9: 
+                    after SJ (__) D3 (__): SJ (__) D3 (__) [3] / SJ D5 D3 D9
+                      when 2 wins the SJ: HAND SUCCEEDED FOR: 3
+              if W discarded on S: 
+                after D2 (D_) SJ (D_): D2 (D_) SJ (D_) [0,2,4,5,6,7,8,9,11,13,14,16] / D2 D5 SJ D7 / D2 D6 SJ D7 / D2 D5 SJ D8 / D2 D7 SJ D6 / D2 D7 SJ D5
+                  when 2 wins the SJ: 
+                    after S9 (__) D3 (__): S9 (__) D3 (__) [0,2,4,5,6,7,8,9,11,13,14,16] / S9 D9 D3 D8 / S9 D8 D3 D9 / S9 D9 D3 D6 / S9 D8 D3 D9 / S9 D9 D3 D8
+                      when 2 wins the S9: HAND SUCCEEDED FOR: 0, 2, 4, 5, 6, 7, 8, 9, 11, 13, 14, 16
+
+Line 4:
+Covers 13/20 (65.0%) [0, 2, 3, 4, 5, 6, 7, 8, 9, 11, 13, 14, 16]
+Cross-Hand Deal Set Summary Report
+Total Deals: 13
+Invariant Rules for 5 card ending:
+  - the hand with the SQ also has at most 2 S (holds: 65%, success when holds: 100%)
+Example Play (Board 0):
+  #1 (N) D2 D5 S7* D4
+  #2 (S) SA* SQ S2 S4
+  #3 (S) S8 D6 SK* S5
+  #4 (N) ST* S6 S9 D7
+  #5 (N) D3 D8 SJ* D9
+Example Failed Play (Board 1):
+  #1 (N) D2 D4 S7* D6
+  #2 (S) SA* S5 S2 S4
+  #3 (S) S8 S6 SK* D5
+  #4 (N) ST D7 S9 SQ*
+
+  after D2 (D_) S7 (D_): D2 (D_) S7 (D_) [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19] / D2 D5 S7 D4 / D2 D4 S7 D6  / D2 D5 S7 D4 / D2 D6 S7 D4 / D2 D4 S7 D7
+    when 2 wins the S7: 
+      after SA (S_) S2 (S_): SA (S_) S2 (S_) [0,1,2,3,4,5,6,7,8,9,11,13,14,15,16,17,18,19] / SA SQ S2 S4 / SA S5 S2 S4  / SA S5 S2 S4 / SA S4 S2 SQ / SA S5 S2 S4
+        when 2 wins the SA: 
+          after S8 (__) SK (__): S8 (__) SK (__) [0,2,3,4,5,6,7,8,9,11,13,14,16] / S8 D6 SK S5 / S8 S6 SK SQ / S8 S5 SK D7 / S8 SQ SK S6 / S8 S6 SK SQ
+            when 0 wins the SK: 
+              after ST (__) S9 (__): ST (__) S9 (__) [0,2,3,4,5,6,7,8,9,11,13,14,16] / ST S6 S9 D7 / ST D6 S9 D7 / ST D8 S9 S6 / ST D5 S9 D8 / ST D7 S9 D6
+                when 0 wins the ST: 
+                  after D3 (D_) SJ (D_): D3 (D_) SJ (D_) [0,2,3,4,5,6,7,8,9,11,13,14,16] / D3 D8 SJ D9 / D3 D9 SJ D8 / D3 D9 SJ D5 / D3 D6 SJ D9 / D3 D9 SJ D8
+                    when 2 wins the SJ: HAND SUCCEEDED FOR: 0, 2, 3, 4, 5, 6, 7, 8, 9, 11, 13, 14, 16

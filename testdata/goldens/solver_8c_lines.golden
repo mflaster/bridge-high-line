@@ -1,0 +1,63 @@
+# Setup: Solver8c: ConditionalLine for solver8c layout, Hand 0 on lead
+# Hand 0: S -; H Q7; D KQT9; C A2;
+# Hand 1: S -; H A4; D J863; C 65;
+# Hand 2: S -; H KJ98; D 2; C T94;
+# Hand 3: S -; H T52; D A754; C Q;
+# Trump: NT
+Line 1:
+Covers 1/1 (100.0%) [0]
+Example Play (Board 0):
+  #1 (N) HQ* H4 H8 H2
+  #2 (N) CA* C5 C4 CQ
+  #3 (N) C2 C6 CT* D4
+  #4 (S) C9* D5 H7 D3
+  #5 (S) D2 D7 DQ* D6
+  #6 (N) DT DJ H9 DA*
+  #7 (W) H5 DK HA* HK
+  #8 (E) D8 HJ HT D9*
+
+  after HQ (H_) H8 (H_): HQ (H_) H8 (H_) [0] / HQ H4 H8 H2
+    when 0 wins the HQ: 
+      after CA (C_) C4 (CQ): CA (C_) C4 (CQ) [0] / CA C5 C4 CQ
+        when 0 wins the CA: 
+          after C2 (C_) CT (__): C2 (C_) CT (__) [0] / C2 C6 CT D4
+            when 2 wins the CT: 
+              after C9 (__) H7 (__): C9 (__) H7 (__) [0] / C9 D5 H7 D3
+                when 2 wins the C9: 
+                  after D2 (D_) DQ (D_): D2 (D_) DQ (D_) [0] / D2 D7 DQ D6
+                    when 0 wins the DQ: 
+                      after DT (DJ) H9 (DA): DT (DJ) H9 (DA) [0] / DT DJ H9 DA
+                        when 3 wins the DA: 
+                          after (H_) DK (HA) HK: (H_) DK (HA) HK [0] / H5 DK HA HK
+                            when 1 wins the HA: 
+                              after (D_) HJ (__) D9: (D_) HJ (__) D9 [0] / D8 HJ HT D9
+                                when 0 wins the D9: HAND SUCCEEDED FOR: 0
+
+Line 2:
+Covers 1/1 (100.0%) [0]
+Example Play (Board 0):
+  #1 (N) HQ H4 HK* H2
+  #2 (S) D2 D4 DQ* D3
+  #3 (N) CA* C5 C4 CQ
+  #4 (N) C2 C6 CT* D5
+  #5 (S) C9* D7 H7 D6
+  #6 (S) H8 H5 DT HA*
+  #7 (E) D8 H9 DA* D9
+  #8 (W) HT DK DJ HJ*
+
+  after HQ (H_) HK (H_): HQ (H_) HK (H_) [0] / HQ H4 HK H2
+    when 2 wins the HK: 
+      after D2 (D_) DQ (D_): D2 (D_) DQ (D_) [0] / D2 D4 DQ D3
+        when 0 wins the DQ: 
+          after CA (C_) C4 (CQ): CA (C_) C4 (CQ) [0] / CA C5 C4 CQ
+            when 0 wins the CA: 
+              after C2 (C_) CT (__): C2 (C_) CT (__) [0] / C2 C6 CT D5
+                when 2 wins the CT: 
+                  after C9 (__) H7 (__): C9 (__) H7 (__) [0] / C9 D7 H7 D6
+                    when 2 wins the C9: 
+                      after H8 (H_) DT (HA): H8 (H_) DT (HA) [0] / H8 H5 DT HA
+                        when 1 wins the HA: 
+                          after (D_) H9 (DA) D9: (D_) H9 (DA) D9 [0] / D8 H9 DA D9
+                            when 3 wins the DA: 
+                              after (HT) DK (__) HJ: (HT) DK (__) HJ [0] / HT DK DJ HJ
+                                when 2 wins the HJ: HAND SUCCEEDED FOR: 0

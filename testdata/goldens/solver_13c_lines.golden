@@ -1,0 +1,48 @@
+# Setup: Solver13c: ConditionalLine for 52-card hearts deal, Hand 1 on lead
+# Hand 0: S 42; H T82; D KQT93; C Q92;
+# Hand 1: S KQ9; H Q3; D A754; C A765;
+# Hand 2: S AJ863; H KJ976; D -; C KJ3;
+# Hand 3: S T75; H A54; D J862; C T84;
+# Trump: H
+Covers 1/1 (100.0%) [0]
+Example Play (Board 0):
+  #1 (E) HQ HK* H4 H2
+  #2 (S) H6 HA* H8 H3
+  #3 (W) H5 HT* D4 H7
+  #4 (N) C2 C5 CJ* C4
+  #5 (S) SA* S5 S2 S9
+  #6 (S) S3 S7 S4 SQ*
+  #7 (E) SK* S6 ST D3
+  #8 (E) CA* C3 C8 C9
+  #9 (E) C6 CK* CT CQ
+  #10 (S) HJ* D2 DT C7
+  #11 (S) H9* D6 D9 D5
+  #12 (S) SJ* D8 DQ D7
+  #13 (S) S8* DJ DK DA
+
+  after (HQ) HK (H_) H2: (HQ) HK (H_) H2 [0] / HQ HK H4 H2
+    when 2 wins the HK: 
+      after H6 (HA) H8 (H_): H6 (HA) H8 (H_) [0] / H6 HA H8 H3
+        when 3 wins the HA: 
+          after (H_) HT (__) H7: (H_) HT (__) H7 [0] / H5 HT D4 H7
+            when 0 wins the HT: 
+              after C2 (C_) CJ (C_): C2 (C_) CJ (C_) [0] / C2 C5 CJ C4
+                when 2 wins the CJ: 
+                  after SA (S_) S2 (S_): SA (S_) S2 (S_) [0] / SA S5 S2 S9
+                    when 2 wins the SA: 
+                      after S3 (S_) S4 (SQ): S3 (S_) S4 (SQ) [0] / S3 S7 S4 SQ
+                        when 1 wins the SQ: 
+                          after (SK) S6 (ST) D3: (SK) S6 (ST) D3 [0] / SK S6 ST D3
+                            when 1 wins the SK: 
+                              after (CA) C3 (C_) C9: (CA) C3 (C_) C9 [0] / CA C3 C8 C9
+                                when 1 wins the CA: 
+                                  after (C_) CK (CT) CQ: (C_) CK (CT) CQ [0] / C6 CK CT CQ
+                                    when 2 wins the CK: 
+                                      after HJ (__) DT (__): HJ (__) DT (__) [0] / HJ D2 DT C7
+                                        when 2 wins the HJ: 
+                                          after H9 (__) D9 (__): H9 (__) D9 (__) [0] / H9 D6 D9 D5
+                                            when 2 wins the H9: 
+                                              after SJ (__) DQ (__): SJ (__) DQ (__) [0] / SJ D8 DQ D7
+                                                when 2 wins the SJ: 
+                                                  after S8 (__) DK (__): S8 (__) DK (__) [0] / S8 DJ DK DA
+                                                    when 2 wins the S8: HAND SUCCEEDED FOR: 0

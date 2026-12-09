@@ -1,0 +1,54 @@
+# Setup: SetPredealtBoards: missing defender shift does not confuse Step 2
+# Hand 0: S -; H 2; D 93; C -;
+# Hand 1: 
+# Hand 2: S -; H -; D K4; C Q;
+# Hand 3: 
+# Unknown cards: S -; H 87; D AQJ8; C -;
+# Trump: C
+Line 1:
+Covers 5/5 (100.0%) [0, 1, 2, 3, 4]
+Cross-Hand Deal Set Summary Report
+Total Deals: 5
+Invariant Rules for 3 card ending:
+  (None)
+Example Play (Board 1):
+  #1 (N) D3 D8 DK* DQ
+  #2 (S) D4 H7 D9 DJ*
+  #3 (E) DA CQ* H8 H2
+
+  after D3 (DA) D4 (D_): D3 (DA) D4 (D_) [0] / D3 DA D4 D8
+    when 1 wins the DA: 
+      after (H_) CQ (__) H2: (H_) CQ (__) H2 [0] / H7 CQ DJ H2
+        when 2 wins the CQ: 
+          after DK (DQ) D9 (__): DK (DQ) D9 (__) [0] / DK DQ D9 H8
+            when 2 wins the DK: HAND SUCCEEDED FOR: 0
+  after D3 (Dx) DK (DX): D3 (Dx) DK (DX) [1,2,3,4] / D3 D8 DK DQ / D3 D8 DK DQ / D3 D8 DK DJ / D3 D8 DK DJ
+    when 2 wins the DK: 
+      after D4 (__) D9 (DX): D4 (__) D9 (DX) [1,2,3,4] / D4 H7 D9 DJ / D4 H7 D9 DJ / D4 H7 D9 DQ / D4 H7 D9 DQ
+        when 1 wins the DJ,DQ: 
+          after (DA) CQ (__) H2: (DA) CQ (__) H2 [1,2,3,4] / DA CQ H8 H2 / DA CQ H8 H2 / DA CQ H8 H2 / DA CQ H8 H2
+            when 2 wins the CQ: HAND SUCCEEDED FOR: 1, 2, 3, 4
+
+Line 2:
+Covers 5/5 (100.0%) [0, 1, 2, 3, 4]
+Cross-Hand Deal Set Summary Report
+Total Deals: 5
+Invariant Rules for 3 card ending:
+  (None)
+Example Play (Board 1):
+  #1 (N) D9 D8 DK* DQ
+  #2 (S) D4 H7 D3 DJ*
+  #3 (E) DA CQ* H8 H2
+
+  after D9 (DA) D4 (D_): D9 (DA) D4 (D_) [0] / D9 DA D4 D8
+    when 1 wins the DA: 
+      after (H_) CQ (__) H2: (H_) CQ (__) H2 [0] / H7 CQ DQ H2
+        when 2 wins the CQ: 
+          after DK (DJ) D3 (__): DK (DJ) D3 (__) [0] / DK DJ D3 H8
+            when 2 wins the DK: HAND SUCCEEDED FOR: 0
+  after D9 (Dx) DK (DX): D9 (Dx) DK (DX) [1,2,3,4] / D9 D8 DK DQ / D9 D8 DK DQ / D9 D8 DK DJ / D9 D8 DK DJ
+    when 2 wins the DK: 
+      after D4 (__) D3 (DX): D4 (__) D3 (DX) [1,2,3,4] / D4 H7 D3 DJ / D4 H7 D3 DJ / D4 H7 D3 DQ / D4 H7 D3 DQ
+        when 1 wins the DJ,DQ: 
+          after (DA) CQ (__) H2: (DA) CQ (__) H2 [1,2,3,4] / DA CQ H8 H2 / DA CQ H8 H2 / DA CQ H8 H2 / DA CQ H8 H2
+            when 2 wins the CQ: HAND SUCCEEDED FOR: 1, 2, 3, 4
