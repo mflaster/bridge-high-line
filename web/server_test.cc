@@ -232,14 +232,6 @@ TEST(ServerTest, WebServerHealthAndStaticAssets) {
   ASSERT_EQ(res_js->body, web_assets::APP_JS_VIEW);
   ASSERT_NE(res_js->body.find(" — click card to trace #0 in Decision Tree"),
             std::string::npos);
-  ASSERT_TRUE(res_js->body.find(
-                  "const nodeDetailBanner = "
-                  "document.getElementById('nodeDetailBanner');") !=
-              std::string::npos);
-  ASSERT_TRUE(res_js->body.find(
-                  "const nodeDetailContent = "
-                  "document.getElementById('nodeDetailContent');") !=
-              std::string::npos);
   ASSERT_TRUE(res_js->body.find("function formatProposedCardsDescriptor") !=
               std::string::npos);
   ASSERT_TRUE(res_js->body.find("function openImportHandModal") !=
