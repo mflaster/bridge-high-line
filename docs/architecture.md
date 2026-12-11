@@ -11,12 +11,12 @@ The system is organized into four distinct architectural layers, ranging from co
 ```mermaid
 flowchart TB
     subgraph AnalyticalEngines["Analytical Engines Layer"]
-        LF["LineFinder<br/>(2-Stage Progressive Search & Out-of-Sample Finalist Ranking)<br/><code>line_finder.h</code>"]
-        FBS["FuzzyBoardState<br/><code>line_finder.h</code>"]
-        CL["ConditionalLine<br/>(Decision Trees, Adversarial Simulation & Finalist Equivalence)<br/><code>conditional_line.h</code>"]
-        GTF["GeneralizedTrickFinder / GeneralizedDemiPlay<br/><code>conditional_line.h</code>"]
-        PC["PlayCondition<br/>(WinnerPlayCondition, TrickPlayCondition)<br/><code>conditional_line.h</code>"]
-        CHDS["CrossHandDealSetSummarizer<br/><code>cross_hand_summarizer.h</code>"]
+        LF["LineFinder<br/>(2-Stage Progressive Search & Out-of-Sample Finalist Ranking)<br/><code>src/line_finder.h</code>"]
+        FBS["FuzzyBoardState<br/><code>src/line_finder.h</code>"]
+        CL["ConditionalLine<br/>(Decision Trees, Adversarial Simulation & Finalist Equivalence)<br/><code>src/conditional_line.h</code>"]
+        GTF["GeneralizedTrickFinder / GeneralizedDemiPlay<br/><code>src/conditional_line.h</code>"]
+        PC["PlayCondition<br/>(WinnerPlayCondition, TrickPlayCondition)<br/><code>src/conditional_line.h</code>"]
+        CHDS["CrossHandDealSetSummarizer<br/><code>src/cross_hand_summarizer.h</code>"]
     end
 
     subgraph PerfUtils["Performance Utilities Layer"]
@@ -24,22 +24,22 @@ flowchart TB
     end
 
     subgraph SolversLayer["Solvers & Strategy Layer"]
-        OPT["OptimalPlayTree<br/><code>interface_dds.h</code>"]
-        IDDS["DDS C++ Wrapper<br/>(DDSFindOptimalLines)<br/><code>interface_dds.h</code>"]
-        MTCW["Solver Engine<br/>(MostTricksCanBeWon)<br/><code>solver.h</code>"]
-        SC["SolverCache<br/><code>solver.h</code>"]
+        OPT["OptimalPlayTree<br/><code>src/interface_dds.h</code>"]
+        IDDS["DDS C++ Wrapper<br/>(DDSFindOptimalLines)<br/><code>src/interface_dds.h</code>"]
+        MTCW["Solver Engine<br/>(MostTricksCanBeWon)<br/><code>src/solver.h</code>"]
+        SC["SolverCache<br/><code>src/solver.h</code>"]
         EXTDDS["External Double Dummy Solver C Library<br/>(SolveBoard)<br/><code>dll.h</code>"]
     end
 
     subgraph StateManagement["State Management Layer"]
-        BS["BoardState<br/><code>board_state.h</code>"]
+        BS["BoardState<br/><code>src/board_state.h</code>"]
     end
 
     subgraph CorePrimitives["Core Data Primitives Layer"]
-        CARD["Card Representation & Utilities<br/><code>card.h</code>"]
-        HAND["Hand Bitmask Operations<br/><code>hand.h</code>"]
-        HR["HandRequirements Hierarchy<br/><code>hand_requirements.h</code>"]
-        DEAL["Deal Generation & File Loading<br/><code>deal.h</code>"]
+        CARD["Card Representation & Utilities<br/><code>src/card.h</code>"]
+        HAND["Hand Bitmask Operations<br/><code>src/hand.h</code>"]
+        HR["HandRequirements Hierarchy<br/><code>src/hand_requirements.h</code>"]
+        DEAL["Deal Generation & File Loading<br/><code>src/deal.h</code>"]
     end
 
     %% Dependencies & Interaction Paths
@@ -241,36 +241,36 @@ The system modules are categorized below by their primary architectural layer, h
 
 | Module Name | Header File | Architectural Responsibility | Key Public Interface Routines |
 | :--- | :--- | :--- | :--- |
-| **LineFinder** | `line_finder.h` | High-level search engine for discovering optimal probabilistic lines of play and opening leads across randomized deals, featuring two-stage progressive search (relaxed subset exploration and guided parallel expansion) and out-of-sample finalist evaluation. | - `Solve()`: Evaluates and generates conditional lines of play.<br/>- `FindBestLead()`: Identifies candidate opening leads.<br/>- `FindTricksWon()`: Computes trick distribution statistics.<br/>- `SetProgressiveSearch()` / `SetProgressiveStage1Deals()`: Configures two-stage search.<br/>- `SetMaxFinalistLines()` / `SetFinalistEvalDeals()` / `SetFinalistEvalMaxMs()`: Configures out-of-sample finalist evaluation. |
-| **FuzzyBoardState** | `line_finder.h` | Represents partially specified bridge deals with unknown card locations and hand shape/hcp constraints. | - `SetHands()`: Sets known hand holdings.<br/>- `SetRequirements()`: Applies hand constraints.<br/>- `Randomize()`: Generates concrete deal instances. |
-| **ConditionalLine** | `conditional_line.h` | Decision tree structure representing branching lines of play conditioned on opponent actions or trick outcomes, with fast adversarial evaluation lookaheads and bitmask coverage tracking. | - `AddCondition()`: Adds a conditional branch.<br/>- `SetAction()`: Sets the initial generalized trick action.<br/>- `Describe()`: Generates human-readable line output.<br/>- `EvaluateBoardAdversarialFast()`: Fast three-tier out-of-sample simulation.<br/>- `FillCoveredBoardsBitmask()`: Bitmask extraction for symmetric difference deduplication. |
-| **GeneralizedTrickFinder & DemiPlay** | `conditional_line.h` | Aggregates and simplifies specific card plays into generalized suit/rank trick structures across board samples. | - `RecordOptimalTrick()`: Records trick results.<br/>- `GetGeneralizedTricks()`: Extracts top generalized tricks.<br/>- `GroupTricks()`: Groups compatible tricks. |
-| **PlayCondition** | `conditional_line.h` | Base class and implementations (`WinnerPlayCondition`, `TrickPlayCondition`) for evaluating decision tree branch conditions. | - `Describe()`: Formats condition description string. |
-| **CrossHandDealSetSummarizer** | `cross_hand_summarizer.h` | Analyzes sets of paired deals across covered board states to compute joint suit distribution bounds and honor card possession statistics. | - `Summarize()`: Generates `CrossHandSummaryReport` for paired deal sets.<br/>- `JointSuitRuleExtractor`: Extracts suit length bounds across deals.<br/>- `HonorPossessionClassifier`: Computes honor card distribution statistics. |
+| **LineFinder** | `src/line_finder.h` | High-level search engine for discovering optimal probabilistic lines of play and opening leads across randomized deals, featuring two-stage progressive search (relaxed subset exploration and guided parallel expansion) and out-of-sample finalist evaluation. | - `Solve()`: Evaluates and generates conditional lines of play.<br/>- `FindBestLead()`: Identifies candidate opening leads.<br/>- `FindTricksWon()`: Computes trick distribution statistics.<br/>- `SetProgressiveSearch()` / `SetProgressiveStage1Deals()`: Configures two-stage search.<br/>- `SetMaxFinalistLines()` / `SetFinalistEvalDeals()` / `SetFinalistEvalMaxMs()`: Configures out-of-sample finalist evaluation. |
+| **FuzzyBoardState** | `src/line_finder.h` | Represents partially specified bridge deals with unknown card locations and hand shape/hcp constraints. | - `SetHands()`: Sets known hand holdings.<br/>- `SetRequirements()`: Applies hand constraints.<br/>- `Randomize()`: Generates concrete deal instances. |
+| **ConditionalLine** | `src/conditional_line.h` | Decision tree structure representing branching lines of play conditioned on opponent actions or trick outcomes, with fast adversarial evaluation lookaheads and bitmask coverage tracking. | - `AddCondition()`: Adds a conditional branch.<br/>- `SetAction()`: Sets the initial generalized trick action.<br/>- `Describe()`: Generates human-readable line output.<br/>- `EvaluateBoardAdversarialFast()`: Fast three-tier out-of-sample simulation.<br/>- `FillCoveredBoardsBitmask()`: Bitmask extraction for symmetric difference deduplication. |
+| **GeneralizedTrickFinder & DemiPlay** | `src/conditional_line.h` | Aggregates and simplifies specific card plays into generalized suit/rank trick structures across board samples. | - `RecordOptimalTrick()`: Records trick results.<br/>- `GetGeneralizedTricks()`: Extracts top generalized tricks.<br/>- `GroupTricks()`: Groups compatible tricks. |
+| **PlayCondition** | `src/conditional_line.h` | Base class and implementations (`WinnerPlayCondition`, `TrickPlayCondition`) for evaluating decision tree branch conditions. | - `Describe()`: Formats condition description string. |
+| **CrossHandDealSetSummarizer** | `src/cross_hand_summarizer.h` | Analyzes sets of paired deals across covered board states to compute joint suit distribution bounds and honor card possession statistics. | - `Summarize()`: Generates `CrossHandSummaryReport` for paired deal sets.<br/>- `JointSuitRuleExtractor`: Extracts suit length bounds across deals.<br/>- `HonorPossessionClassifier`: Computes honor card distribution statistics. |
 
 ### 3.2 Solvers & Strategy Layer
 
 | Module Name | Header File | Architectural Responsibility | Key Public Interface Routines |
 | :--- | :--- | :--- | :--- |
-| **OptimalPlayTree** | `interface_dds.h` | Recursive game tree representation of optimal double-dummy card plays and trick continuations. | - `FindOptimalPlayTree()`: Factory method to construct play tree.<br/>- `Deepen()`: Expands tree depth.<br/>- `PlayTrick()`: Advances tree state. |
-| **DDS C++ Interface** | `interface_dds.h` | Higher-level bridge solver interface wrapping low-level C-DDS calls and PBN conversion. | - `DDSFindOptimalLines()`: Finds winning lines for target tricks.<br/>- `PopulatePBNDeal()`: Converts board state to PBN deal. |
-| **Solver** | `solver.h` | Native search solver routines for determining maximum trick yield and optimal line sequences. | - `MostTricksCanBeWon()`: Calculates max tricks for a board state.<br/>- `PrintLine()` / `PrintLines()`: Formats optimal plays. |
-| **SolverCache** | `solver.h` | Hash-map based memoization cache for solver outcomes and optimal play sets. | - `saved_results`: Cached trick counts.<br/>- `saved_optimal_plays`: Cached play lines.<br/>- `size()`: Returns total cached entries. |
+| **OptimalPlayTree** | `src/interface_dds.h` | Recursive game tree representation of optimal double-dummy card plays and trick continuations. | - `FindOptimalPlayTree()`: Factory method to construct play tree.<br/>- `Deepen()`: Expands tree depth.<br/>- `PlayTrick()`: Advances tree state. |
+| **DDS C++ Interface** | `src/interface_dds.h` | Higher-level bridge solver interface wrapping low-level C-DDS calls and PBN conversion. | - `DDSFindOptimalLines()`: Finds winning lines for target tricks.<br/>- `PopulatePBNDeal()`: Converts board state to PBN deal. |
+| **Solver** | `src/solver.h` | Native search solver routines for determining maximum trick yield and optimal line sequences. | - `MostTricksCanBeWon()`: Calculates max tricks for a board state.<br/>- `PrintLine()` / `PrintLines()`: Formats optimal plays. |
+| **SolverCache** | `src/solver.h` | Hash-map based memoization cache for solver outcomes and optimal play sets. | - `saved_results`: Cached trick counts.<br/>- `saved_optimal_plays`: Cached play lines.<br/>- `size()`: Returns total cached entries. |
 
 ### 3.3 State Management Layer
 
 | Module Name | Header File | Architectural Responsibility | Key Public Interface Routines |
 | :--- | :--- | :--- | :--- |
-| **BoardState** | `board_state.h` | Central state machine representing a bridge board, including hands, played cards, current trick, trump, and leader. | - `PlayCard()`: Advances state by playing a card.<br/>- `ValidCardsToPlay()`: Computes legal moves.<br/>- `TrickWinner()`: Determines current trick winner.<br/>- `GetPBNCards()` / `ConvertHandToPBN()`: Formats board for PBN solvers.<br/>- `Finished()`: Checks if board is completed. |
+| **BoardState** | `src/board_state.h` | Central state machine representing a bridge board, including hands, played cards, current trick, trump, and leader. | - `PlayCard()`: Advances state by playing a card.<br/>- `ValidCardsToPlay()`: Computes legal moves.<br/>- `TrickWinner()`: Determines current trick winner.<br/>- `GetPBNCards()` / `ConvertHandToPBN()`: Formats board for PBN solvers.<br/>- `Finished()`: Checks if board is completed. |
 
 ### 3.4 Core Data Primitives Layer
 
 | Module Name | Header File | Architectural Responsibility | Key Public Interface Routines |
 | :--- | :--- | :--- | :--- |
-| **Card** | `card.h` | Represents 64-bit card bitmasks (`CardType`), suit enums (`Suit`), player directions (`PlayerDirection`), and formatting. | - `GetSuitedCard()`: Retrieves card bitmask.<br/>- `ParseStringCard()` / `ParseSuit()`: String parsing.<br/>- `PrintCard()` / `DecodeCard()`: Card string representation. |
-| **Hand** | `hand.h` | Bitmanipulation routines for evaluating 64-bit hand masks, card extraction, HCP calculation, and suit distributions. | - `CardsInHand()` / `CardsInHandInSuit()`: Unpacks card vectors.<br/>- `ParseHand()` / `MakeHandFromCards()`: Hand creation.<br/>- `GetHighCardPoints()`: Calculates HCP.<br/>- `GetSuitDistribution()`: Computes suit counts. |
-| **HandRequirements** | `hand_requirements.h` | Polymorphic constraint system (`SuitAtLeast`, `SuitLength`, `BalancedHand`, `AntiRequirement`, `HighCardRange`, `HandHasCard`, `AtLeastAces`) for hand filtering. | - `MeetsRequirement()`: Evaluates whether a hand satisfies specific shape, HCP, or card constraints. |
-| **Deal** | `deal.h` | Random deal generator, conditional hand dealer, and key-value file configuration parser. | - `LoadDealFromKeyValueFile()`: Parses plain-text deal files.<br/>- `DealHands()` / `DealTwoHands()`: Random card allocation.<br/>- `DealMissingCards()` / `DealTwoRequiredHands()`: Constraint-satisfied dealing. |
+| **Card** | `src/card.h` | Represents 64-bit card bitmasks (`CardType`), suit enums (`Suit`), player directions (`PlayerDirection`), and formatting. | - `GetSuitedCard()`: Retrieves card bitmask.<br/>- `ParseStringCard()` / `ParseSuit()`: String parsing.<br/>- `PrintCard()` / `DecodeCard()`: Card string representation. |
+| **Hand** | `src/hand.h` | Bitmanipulation routines for evaluating 64-bit hand masks, card extraction, HCP calculation, and suit distributions. | - `CardsInHand()` / `CardsInHandInSuit()`: Unpacks card vectors.<br/>- `ParseHand()` / `MakeHandFromCards()`: Hand creation.<br/>- `GetHighCardPoints()`: Calculates HCP.<br/>- `GetSuitDistribution()`: Computes suit counts. |
+| **HandRequirements** | `src/hand_requirements.h` | Polymorphic constraint system (`SuitAtLeast`, `SuitLength`, `BalancedHand`, `AntiRequirement`, `HighCardRange`, `HandHasCard`, `AtLeastAces`) for hand filtering. | - `MeetsRequirement()`: Evaluates whether a hand satisfies specific shape, HCP, or card constraints. |
+| **Deal** | `src/deal.h` | Random deal generator, conditional hand dealer, and key-value file configuration parser. | - `LoadDealFromKeyValueFile()`: Parses plain-text deal files.<br/>- `DealHands()` / `DealTwoHands()`: Random card allocation.<br/>- `DealMissingCards()` / `DealTwoRequiredHands()`: Constraint-satisfied dealing. |
 
 ### 3.5 Performance Utilities Layer
 

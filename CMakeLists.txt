@@ -124,20 +124,20 @@ if(NOT saycbridge_POPULATED)
 endif()
 
 set(BRIDGE_CORE_SOURCES
-  string_util.cc
-  card.cc
-  hand.cc
-  board_state.cc
-  deal.cc
-  hand_requirements.cc
-  solver.cc
-  conditional_line.cc
-  line_finder.cc
-  interface_dds.cc
+  src/string_util.cc
+  src/card.cc
+  src/hand.cc
+  src/board_state.cc
+  src/deal.cc
+  src/hand_requirements.cc
+  src/solver.cc
+  src/conditional_line.cc
+  src/line_finder.cc
+  src/interface_dds.cc
   web/web_server.cc
-  unknown_cards_invariant.cc
-  cross_hand_summarizer.cc
-  search_progress.cc
+  src/unknown_cards_invariant.cc
+  src/cross_hand_summarizer.cc
+  src/search_progress.cc
   ${CMAKE_CURRENT_BINARY_DIR}/web_assets.h
   ${CMAKE_CURRENT_BINARY_DIR}/sayc_generated.h
 )
@@ -185,6 +185,7 @@ if(EMSCRIPTEN)
   add_library(bridge_lib STATIC ${BRIDGE_CORE_SOURCES})
   target_include_directories(bridge_lib PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/web
     ${CMAKE_CURRENT_SOURCE_DIR}/third_party
     ${CMAKE_CURRENT_BINARY_DIR}
@@ -221,11 +222,12 @@ else()
   # Core bridge solver library
   add_library(bridge_lib STATIC
     ${BRIDGE_CORE_SOURCES}
-    golden_serializer.cc
+    src/golden_serializer.cc
   )
 
   target_include_directories(bridge_lib PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/web
     ${CMAKE_CURRENT_SOURCE_DIR}/third_party
     ${CMAKE_CURRENT_BINARY_DIR}
@@ -272,7 +274,7 @@ else()
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/web/${test_name}.cc")
       set(TEST_SRC "web/${test_name}.cc")
     else()
-      set(TEST_SRC "${test_name}.cc")
+      set(TEST_SRC "src/${test_name}.cc")
     endif()
     add_executable(${test_name} ${TEST_SRC})
     target_link_libraries(${test_name} PRIVATE

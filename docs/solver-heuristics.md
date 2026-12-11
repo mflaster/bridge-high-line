@@ -2,7 +2,7 @@
 
 This document provides a complete technical inventory of the heuristics,
 tie-breakers, pruning rules, and special-case mechanisms across the solver
-pipeline (`interface_dds.cc`, `conditional_line.cc`, and `line_finder.cc`).
+pipeline (`src/interface_dds.cc`, `src/conditional_line.cc`, and `src/line_finder.cc`).
 
 ---
 
@@ -12,13 +12,13 @@ pipeline (`interface_dds.cc`, `conditional_line.cc`, and `line_finder.cc`).
 that maximizes the probability of making at least `min_tricks` across $N$
 sampled deals:
 
-1. **Step 0 — Per-Board Double-Dummy Play Extraction (`interface_dds.cc`)**:
+1. **Step 0 — Per-Board Double-Dummy Play Extraction (`src/interface_dds.cc`)**:
    For each sampled deal and trick state, queries DDS (`PopulateDeal` +
    `SolveBoard`, with exact fast paths for 1-trick endings and single-group
    follow-suit plays) to find all contract-making declarer cards and a single
    deterministic (or noise-diversified) defender card, pruning dominated
    declarer plays within a trick.
-2. **Step 1 — Progressive Tree Search (`line_finder.cc` + `conditional_line.cc`)**:
+2. **Step 1 — Progressive Tree Search (`src/line_finder.cc` + `src/conditional_line.cc`)**:
    When progressive search is enabled and the deal count exceeds
    `progressive_stage1_deals_`, executes a two-stage progressive search:
    - **Stage 1 (Relaxed Exploration)**: Solves a small deal subset
@@ -34,15 +34,15 @@ sampled deals:
    single-stage recursive tree search (`SolveHelperUncached`,
    `GetLinesFromGroups`, `GetLinesFromTrick`, `TryBranchOnGoodCards`) across all
    deals.
-3. **Step 2 — Adversarial Rescoring & Post-Processing (`line_finder.cc` +
-   `conditional_line.cc`)**:
+3. **Step 2 — Adversarial Rescoring & Post-Processing (`src/line_finder.cc` +
+   `src/conditional_line.cc`)**:
    Re-evaluates the candidate trees against an adversarial defender
    (`RescoreTopLinesAdversarial` / `ChooseAdversarialDefenderCard`) who can
    falsecard or switch leads among DDS-optimal plays to steer declarer into
    failing branches, then prunes empty branches (`PruneEmptyBranches`) and
    collapses redundant state conditions (`CollapseRedundantNodes`).
-4. **Step 3 — Out-of-Sample Finalist Evaluation & Deduplication (`line_finder.cc` +
-   `conditional_line.cc`)**:
+4. **Step 3 — Out-of-Sample Finalist Evaluation & Deduplication (`src/line_finder.cc` +
+   `src/conditional_line.cc`)**:
    When multiple finalists are enabled (`max_finalist_lines_ > 1`), filters
    candidate lines within a statistical confidence margin and re-evaluates them
    across up to 10,000 independent out-of-sample deals
@@ -54,7 +54,7 @@ sampled deals:
 
 ## 2. Deep Dive: How `ExtraBranches()` Works and What It Affects
 
-### Definition (`ConditionalLine::ExtraBranches()`, `conditional_line.h:248–256`)
+### Definition (`ConditionalLine::ExtraBranches()`, `src/conditional_line.h:248–256`)
 
 ```cpp
 size_t ExtraBranches() const {
@@ -85,13 +85,13 @@ size_t ExtraBranches() const {
 ### The 5 Places `ExtraBranches()` Is Used
 
 #### 1. Tie-Breaking Equal-Coverage Lines (`is_better_meta` & Step-2 Sort)
-- **Step 1 (`GetLinesFromGroups`, `line_finder.cc`)**:
+- **Step 1 (`GetLinesFromGroups`, `src/line_finder.cc`)**:
   When two candidates cover the same number of boards (`covered`),
   `is_better_meta` prefers:
   1. Fewer immediate branches at the current trick (`num_conds` ASC),
   2. Fewer total subtree extra branches (`extra_branches` ASC),
   3. Drawing opponent trumps (`draws_trump` DESC).
-- **Step 2 (`RescoreTopLinesAdversarial`, `line_finder.cc`)**:
+- **Step 2 (`RescoreTopLinesAdversarial`, `src/line_finder.cc`)**:
   After adversarial rescoring, top-level lines are ranked by:
   1. Step-2 adversarial coverage (`CoveredFinalBoards()` DESC),
   2. Immediate Trick-1 branches (`conditions().size()` ASC),
@@ -101,7 +101,7 @@ size_t ExtraBranches() const {
 
 #### 2. Admitting Simpler Trees Inside the `top_k` Competitive Window
 - **Where**: `competitive_window_floor` and `add_top_candidate` in
-  `GetLinesFromGroups` (`line_finder.cc`).
+  `GetLinesFromGroups` (`src/line_finder.cc`).
 - **Why**: In Step 1, defenders follow deterministic seat conventions (e.g.,
   2nd-hand low), so branching on an opponent honor (such as `(CT)` vs `(Cx)`)
   can artificially inflate Step-1 board coverage by "peeking" at singleton
@@ -119,7 +119,7 @@ size_t ExtraBranches() const {
     metadata).
 
 #### 3. Preventing Premature Search-Loop Termination (`top_k_prune_floor`)
-- **Where**: `top_k_prune_floor` in `GetLinesFromGroups` (`line_finder.cc`).
+- **Where**: `top_k_prune_floor` in `GetLinesFromGroups` (`src/line_finder.cc`).
 - **Why**: Groups are evaluated in descending order of total Step-1 board
   count. Normally, once `top_candidates` is full with lowest retained coverage
   `full_cov`, the search raises its pruning floor to `full_cov` (or `full_cov +
@@ -137,7 +137,7 @@ When a node has $m \ge 1$ branches (multiple `WinnerPlayCondition` outcomes in
 `GetLinesFromTrick`, multiple tricks in a group in `GetLinesFromGroups`, or
 true/false branches in `TryBranchOnGoodCards`), each branch $i \in \{0, \dots,
 m-1\}$ returns up to `child_top_k` candidate subtrees sorted by coverage DESC.
-The shared helper `AssembleBranchLines` (`line_finder.cc`) combines them into:
+The shared helper `AssembleBranchLines` (`src/line_finder.cc`) combines them into:
 1. **Primary line (`base_line`)**: Picks `child_lines[i][0]` (highest coverage)
    for every branch $i$.
 2. **Single-branch substitutions (`alt_line`)**: For each branch $i$ and each
@@ -169,7 +169,7 @@ candidate list as follows:
 
 ---
 
-## 3. Step 0 Heuristics: Per-Board DDS & Play Pruning (`interface_dds.cc`)
+## 3. Step 0 Heuristics: Per-Board DDS & Play Pruning (`src/interface_dds.cc`)
 
 ### 3.1 Contract-Making Target vs. Overtricks (`DDSSolveHelper`)
 - When declarer is on play and `min_tricks >= 1`, `SolveBoard` is called
@@ -237,7 +237,7 @@ equivalent spot cards or dominated plays:
    14`, not ruffed) and a discard is available in `futp`, prunes ruffing
    partner's Ace.
 
-### 3.3 Step-1 Defender Card Selection & Exploration Noise (`ChooseDefenderPlay`, `interface_dds.cc:143–550`)
+### 3.3 Step-1 Defender Card Selection & Exploration Noise (`ChooseDefenderPlay`, `src/interface_dds.cc:143–550`)
 In Step 1, defenders play a single card per board/state chosen from DDS's
 optimal moves according to bridge conventions:
 1. **Void in `suit_led` (discarding or ruffing)**: Calls
@@ -302,7 +302,7 @@ optimal moves according to bridge conventions:
 
 ---
 
-## 4. Step 1 Heuristics: Generalization & Grouping (`conditional_line.cc`)
+## 4. Step 1 Heuristics: Generalization & Grouping (`src/conditional_line.cc`)
 
 ### 4.1 Opponent Card Pattern Generalization (`GeneralizeOppCard`, lines 582–629)
 Each concrete opponent card (e.g., `S4`, `ST`, `SQ`) is generalized into a
@@ -357,7 +357,7 @@ Step-1 boards and can be distinguished by declarer at the table:
 
 ---
 
-## 5. Step 1 Heuristics: Tree Search, Pruning & State Splits (`line_finder.cc`)
+## 5. Step 1 Heuristics: Tree Search, Pruning & State Splits (`src/line_finder.cc`)
 
 ### 5.1 Dynamic `top_k` Schedule (`TopKForLevel`, lines 1230–1251)
 Controls how many candidate `ConditionalLine`s are returned at each recursion
@@ -409,12 +409,12 @@ and `<= 9` cards remaining:
   `gt.demi2.opp_card != "R_"`). When both opponents discard (`R_`), cashing a
   high trump does not draw any opponent trumps and is not preferred.
 - Used as a tie-breaker in:
-  1. `SolveHelperUncached` group ordering (`line_finder.cc:3121`),
+  1. `SolveHelperUncached` group ordering (`src/line_finder.cc:3121`),
   2. `GetLinesFromGroups` candidate ranking (`is_better_meta`,
-     `line_finder.cc:1859` and `top_k == 1` tie-breaking, line 2483),
-  3. `RescoreTopLinesAdversarial` Step-2 tie-breaking (`line_finder.cc:773`).
+     `src/line_finder.cc:1859` and `top_k == 1` tie-breaking, line 2483),
+  3. `RescoreTopLinesAdversarial` Step-2 tie-breaking (`src/line_finder.cc:773`).
 
-### 5.4 Group & Trick Upper-Bound Pruning and `SubsetUpperBoundTightening` (`line_finder.cc:1985–2310, 3022–3123`)
+### 5.4 Group & Trick Upper-Bound Pruning and `SubsetUpperBoundTightening` (`src/line_finder.cc:1985–2310, 3022–3123`)
 1. **Disjoint-group upper bound (`SolveHelperUncached`, lines 3022–3062)**:
    Since tricks within a group cover disjoint board sets, `TotalPlayNums(group)`
    is an upper bound on how many boards the group can cover. Groups with
@@ -459,9 +459,9 @@ tests 2-way state splits:
 
 ---
 
-## 6. Step 2 Heuristics: Adversarial Rescoring & Cleanup (`conditional_line.cc` & `line_finder.cc`)
+## 6. Step 2 Heuristics: Adversarial Rescoring & Cleanup (`src/conditional_line.cc` & `src/line_finder.cc`)
 
-### 6.1 Unmakeable Board Denominator Tracing (`TraceUnmakeableBoard`, `conditional_line.cc:2444–2706`)
+### 6.1 Unmakeable Board Denominator Tracing (`TraceUnmakeableBoard`, `src/conditional_line.cc:2444–2706`)
 - **Problem**: In Step 1, only boards that can make `min_tricks` double-dummy
   are recorded in `GeneralizedTrick` board sets. If an opponent lead `(C_)`
   succeeds on 5 makeable boards and fails on 1 unmakeable board (5/6 = 83.3%),
@@ -475,11 +475,11 @@ tests 2-way state splits:
   action node whenever the board was not already counted in Step 1's denominator
   for that node.
 
-### 6.2 Adversarial Defender Card Selection (`ChooseAdversarialDefenderCard`, `conditional_line.cc`)
+### 6.2 Adversarial Defender Card Selection (`ChooseAdversarialDefenderCard`, `src/conditional_line.cc`)
 During Step-2 simulation (`SimulateBoard` with `adversarial = true`), whenever
 a defender is on play:
 1. **Candidate DDS-optimal cards (`FindOptimalDefenderCards`,
-   `interface_dds.cc:579–630`)**:
+   `src/interface_dds.cc:579–630`)**:
    Queries DDS for all optimal equivalence groups (`futp.cards`) and returns:
    - The Step-1 heuristic card (`ChooseDefenderPlay`),
    - The seat-convention card (`RankForDefenderGroup`) for each other group,
@@ -519,7 +519,7 @@ a defender is on play:
    $$P(\text{success}) = \frac{\text{step1\_covered\_boards}}{\text{step1\_denom} + \text{unmakeable\_denom}}.$$
 
 ### 6.3 Single-Suit Lead and `<H` Pattern Relaxation (`DeepCloneChildren` & `CollapseUniformInSuitSplits`)
-- **Single-suit lead against wildcard sibling (`DeepCloneChildren`, `conditional_line.cc`)**:
+- **Single-suit lead against wildcard sibling (`DeepCloneChildren`, `src/conditional_line.cc`)**:
   When a defender is on lead (`leader % 2 != 0`) and a node has both a wildcard
   lead branch (`(__)`) and a single branch for a specific suit `S` (e.g., `(SX)`
   or `(DT)` with no other `S` or `D` sibling branch), `DeepCloneChildren` relaxes
@@ -527,12 +527,12 @@ a defender is on play:
   `AreCandidateDeclarerCardsLegalForTrick` additionally filters out any `(__)`
   branch whose prescribed declarer cards would revoke (fail to follow `suit_led`
   when holding cards in `suit_led`).
-- **Single-branch `<H` relaxation (`CollapseUniformInSuitSplits`, `conditional_line.cc`)**:
+- **Single-branch `<H` relaxation (`CollapseUniformInSuitSplits`, `src/conditional_line.cc`)**:
   When a node has a single `TrickPlayCondition` child on a declarer lead
   (`leader % 2 == 0`), relaxes any upper-bounded in-suit opponent pattern
   (`S<H`) on `opp1` or `opp2` to `S_`.
 
-### 6.4 Post-Rescore Pruning and Pattern Relaxation (`PruneEmptyBranches` & `CollapseRedundantNodes`, `line_finder.cc`)
+### 6.4 Post-Rescore Pruning and Pattern Relaxation (`PruneEmptyBranches` & `CollapseRedundantNodes`, `src/line_finder.cc`)
 After Step-2 adversarial rescoring updates every node's `CoveredFinalBoards()`:
 1. **`PruneEmptyBranches`**:
    - Removes any branch whose Step-2 `CoveredFinalBoards() == 0` (when the node
@@ -552,7 +552,7 @@ After Step-2 adversarial rescoring updates every node's `CoveredFinalBoards()`:
 
 ---
 
-## 7. Two-Stage Progressive Search Engine (`line_finder.cc`)
+## 7. Two-Stage Progressive Search Engine (`src/line_finder.cc`)
 
 The progressive search engine speeds up large-sample solves. It explores candidate strategies on a smaller deal subset first, then expands the best diverse lines across the full deal set.
 
@@ -592,7 +592,7 @@ Stage 1 discovers broad tactical candidate lines by relaxing branching constrain
 5. **Stage 1 Post-Processing**:
    The engine deduplicates top-level lines with `DeduplicateTopLevelLines(&s1_lines, false)`. When `adversarial_rescore_` is true, the engine rescores candidates adversarially against `s1_offsets` with `RescoreTopLinesAdversarial`.
 
-### 7.3 Two-Pass Spine Guide Diversity Partitioning (`line_finder.cc:2027–2090`)
+### 7.3 Two-Pass Spine Guide Diversity Partitioning (`src/line_finder.cc:2027–2090`)
 
 From `s1_lines`, the solver extracts up to `kMaxGuides = 12` diverse candidate lines as guides for Stage 2. It uses two deduplication passes and two coverage floors based on `s1_best = s1_lines[0].CoveredFinalBoards()`:
 
@@ -628,7 +628,7 @@ s1_lines (sorted by coverage DESC)
 3. **Guide Limit**:
    Selection stops as soon as `guides.size() == kMaxGuides` (12 guides).
 
-### 7.4 Guided Stage 2 Parallel Expansion (`line_finder.cc:2118–2188`)
+### 7.4 Guided Stage 2 Parallel Expansion (`src/line_finder.cc:2118–2188`)
 
 Stage 2 completes tree initialization for all remaining boards (`compute_init_subset(board_offsets)`). It then expands the extracted guides across all sampled deals:
 
@@ -647,7 +647,7 @@ Stage 2 completes tree initialization for all remaining boards (`compute_init_su
 
 ---
 
-## 8. Out-of-Sample Finalist Evaluation & Deduplication (`line_finder.cc` & `conditional_line.cc`)
+## 8. Out-of-Sample Finalist Evaluation & Deduplication (`src/line_finder.cc` & `src/conditional_line.cc`)
 
 When solving with Monte Carlo sampling and requesting multiple finalists (`max_finalist_lines_ > 1`), the solver verifies finalist lines on independent out-of-sample deals. This step eliminates lines that overfit the training deal sample.
 
@@ -676,7 +676,7 @@ The solver evaluates surviving finalists against up to `finalist_eval_deals_` (d
    Evaluates deals in parallel dynamic chunks of `kBatchSize = 250` deals via `ParallelForDynamic`.
 4. **Time Budget Guard**:
    If `max_eval_ms > 0.0`, the evaluator checks elapsed time after completing `kMinDealsBeforeBudgetStop = 1000` deals. If elapsed wall time exceeds `max_eval_ms`, evaluation terminates early and reports the completed sample size.
-5. **Adversarial Simulation Lookahead (`conditional_line.cc:3200–3350`)**:
+5. **Adversarial Simulation Lookahead (`src/conditional_line.cc:3200–3350`)**:
    Simulates each finalist line on each deal using `EvaluateBoardAdversarialFast` with `ChooseAdversarialDefenderCard`. The defender evaluates continuation paths across three tiers:
    - **Tier 0 (Genuine Defeat)**: Line misses a leaf and achieves `final_ns_tricks < root_min_tricks`.
    - **Tier 1 (Covered Leaf)**: Line reaches a terminal success leaf in the decision tree.
@@ -738,6 +738,6 @@ tracking was introduced, and have been removed:
 | **6** | **Triplicated `ExtraBranches()` sort / Pareto-dedup / `min_extra` reservation** | Extracted shared `FinalizeTopKLines(&lines, limit)` helper used by `GetLinesFromTrick` and `TryBranchOnGoodCards`, and removed unused `LineFinder::GetLineFromTrick`. |
 | **7** | **Parallel `top_k == 1` vs. `top_k > 1` paths in `GetLinesFromGroups` & `TryBranchOnGoodCards`** | Unified candidate tracking and state-split assembly so `top_candidates` and `FinalizeTopKLines` handle all `top_k >= 1`. |
 | **8** | **Triplicated multi-branch `alt_line` + `min_eb_line` assembly & duplicated `SolveMemo` key packing** | Extracted `AssembleBranchLines` across `GetLinesFromTrick`, `GetLinesFromGroups`, and `TryBranchOnGoodCards`, and `SolveMemoKeyBuilder` across `GetLinesFromTrick` and `SolveHelper`. |
-| **9** | **Duplicated `pre_pos` / `pos` loops and continuation helpers in `conditional_line.cc`** | Unified the `0..3` trick loop across `TraceUnmakeableBoardHelper` and `SimulateBoard`, and extracted shared `FilterCandidatesByDeclarerCard`, `KeepMostSpecificCandidates`, `AdvanceThroughStateConditions`, `MatchWinnerContinuation`, and `MakeDefenderStateKey` helpers. |
+| **9** | **Duplicated `pre_pos` / `pos` loops and continuation helpers in `src/conditional_line.cc`** | Unified the `0..3` trick loop across `TraceUnmakeableBoardHelper` and `SimulateBoard`, and extracted shared `FilterCandidatesByDeclarerCard`, `KeepMostSpecificCandidates`, `AdvanceThroughStateConditions`, `MatchWinnerContinuation`, and `MakeDefenderStateKey` helpers. |
 | **10** | **Dead `SolverCache` DDS maps, `#define CONSIDER_DISCARDS 1`, and unused helpers** | Removed unused `SolverCache::{dds_results, dds_lines, dds_size}`, `CONSIDER_EQUALS`, `GetBoardKey`, `CONSIDER_DISCARDS`, `AnyIntersection`, `IsDistinguishable`, `MakeGroupStartingWith`, `HasActualCardMatchingPattern`, `ExtractTrickLines`, `PlayTrick`, `ExtractWinningCardsForLeader`, and `PrintBoardToTrick`. |
 
