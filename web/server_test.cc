@@ -3299,6 +3299,418 @@ TEST(ServerTest, BrandedFeedbackSentryReleasesAndStorageKeys) {
   });
   assert(panelStore.getItem("bridge_high_line_deal_setup_panel_width") === "43.5%",
          "Resizing writes bridge_high_line_deal_setup_panel_width");
+
+  // 8. Test extracted app.js stage helpers: parseAndApplyDealText,
+  // updateViewMode, handleMainSolveClick, reconstructContinuationState,
+  // and handleComputeContinuationClick.
+  function makeStageEl(id = "") {
+    return {
+      id,
+      value: "",
+      disabled: false,
+      checked: true,
+      textContent: "",
+      _innerHTML: "",
+      get innerHTML() { return this._innerHTML; },
+      set innerHTML(v) {
+        this._innerHTML = String(v);
+        if (v === "") this.children = [];
+      },
+      className: "",
+      style: { setProperty() {} },
+      dataset: {},
+      children: [],
+      classList: {
+        _set: new Set(),
+        add(...c) { c.forEach(x => this._set.add(x)); },
+        remove(...c) { c.forEach(x => this._set.delete(x)); },
+        toggle(c, force) {
+          if (force === undefined) {
+            if (this._set.has(c)) this._set.delete(c); else this._set.add(c);
+          } else if (force) this._set.add(c); else this._set.delete(c);
+        },
+        contains(c) { return this._set.has(c); }
+      },
+      appendChild(ch) { this.children.push(ch); return ch; },
+      addEventListener() {},
+      setAttribute() {},
+      getAttribute() { return null; },
+      getBoundingClientRect() { return { width: 500, height: 500 }; },
+      querySelector(sel) {
+        if (sel === "tbody") {
+          if (!this._tbody) this._tbody = makeStageEl("tbody");
+          return this._tbody;
+        }
+        return makeStageEl(sel);
+      },
+      querySelectorAll() { return []; }
+    };
+  }
+  const stageEls = {};
+  const getStageEl = (id) => {
+    if (!stageEls[id]) stageEls[id] = makeStageEl(id);
+    return stageEls[id];
+  };
+  const stageSandbox = {
+    console,
+    setTimeout,
+    clearTimeout,
+    setInterval,
+    clearInterval,
+    AbortController,
+    performance: { now: () => 1000 },
+    window: {
+      location: { search: "", hash: "" },
+      addEventListener() {},
+      dispatchEvent() {}
+    },
+    localStorage: { getItem: () => null, setItem: () => {} },
+    URLSearchParams,
+    document: {
+      body: makeStageEl("body"),
+      getElementById: (id) => getStageEl(id),
+      querySelector: () => makeStageEl(),
+      querySelectorAll: () => [],
+      createElement: (tag) => makeStageEl(tag),
+      createElementNS: (ns, tag) => makeStageEl(tag),
+      addEventListener: () => {}
+    },
+    updateDealSvg: () => {},
+    updateProposeLineBarUI: () => {},
+    updateLeadStat: () => {},
+    renderDecisionTree: () => {},
+    expandAndInspectNode: () => {},
+    parseHandToSuits: (str) => {
+      const out = { S: "-", H: "-", D: "-", C: "-" };
+      (str || "").split(";").forEach(part => {
+        const m = part.trim().match(/^([SHDC])\s+(.+)$/i);
+        if (m) out[m[1].toUpperCase()] = m[2].trim();
+      });
+      return out;
+    },
+    countHandCards: (str) => {
+      const suits = stageSandbox.parseHandToSuits(str);
+      let n = 0;
+      ["S", "H", "D", "C"].forEach(s => {
+        if (suits[s] && suits[s] !== "-") n += suits[s].length;
+      });
+      return n;
+    },
+    countUnknownCardsString: (str) => stageSandbox.countHandCards(str),
+    clonePlayStates: (ps) => JSON.parse(JSON.stringify(ps || {})),
+    tokenizeSuitRanks: (cardsStr) => {
+      if (!cardsStr || cardsStr === "-") return [];
+      return String(cardsStr).replace(/10/g, "T").replace(/\s+/g, "").split("");
+    },
+    rankMatchesPattern: (actual, _ps, pat) =>
+      String(actual).toUpperCase() === String(pat).toUpperCase(),
+    buildSeatSuitTokenList: (_suit, baseTokens) =>
+      baseTokens.map(t => ({ token: t, state: "normal" })),
+    getSeatIndex: (s) =>
+      ({ N: 0, NORTH: 0, E: 1, EAST: 1, S: 2, SOUTH: 2, W: 3, WEST: 3 }[String(s).toUpperCase()] || 0),
+    getSeatName: (idx) => ["N", "E", "S", "W"][((idx % 4) + 4) % 4],
+    getTrumpCode: () => {
+      const t = getStageEl("trumpSelect").value || "SPADES";
+      return t === "NOTRUMP" ? "NT" : t[0];
+    },
+    extractTrickString: () => "",
+    tokenizeTrick: () => [],
+    getActiveInitialCurTrick: () => [],
+    getActivePresetAndHandInfo: () => ({
+      preset: "custom",
+      preset_name: "Custom",
+      hand_label: "Test Hand"
+    }),
+    backendMode: "server",
+    _sentryMetrics: [],
+    _sentryErrors: [],
+    emitSentryMetricCount: (name, val, attrs) => {
+      stageSandbox._sentryMetrics.push({ kind: "count", name, val, attrs });
+    },
+    emitSentryMetricDistribution: (name, val, unit, attrs) => {
+      stageSandbox._sentryMetrics.push({ kind: "dist", name, val, unit, attrs });
+    },
+    emitSentryMetricGauge: (name, val, unit, attrs) => {
+      stageSandbox._sentryMetrics.push({ kind: "gauge", name, val, unit, attrs });
+    },
+    reportRuntimeErrorToSentry: (err, ctx) => {
+      stageSandbox._sentryErrors.push({ err, ctx });
+    },
+    apiSolveStatus: async () => ({
+      ok: true,
+      json: async () => ({ status: "Solving iter 1/20...", progress: 0.5 })
+    }),
+    apiSolve: async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ success: false, error: "not mocked" })
+    })
+  };
+  vm.createContext(stageSandbox);
+  vm.runInContext(appSrc, stageSandbox);
+  vm.runInContext(fs.readFileSync(staticDir + "/deal_svg.js", "utf8"), stageSandbox);
+  vm.runInContext(fs.readFileSync(staticDir + "/analysis_tabs.js", "utf8"), stageSandbox);
+  vm.runInContext(fs.readFileSync(staticDir + "/decision_tree.js", "utf8"), stageSandbox);
+
+  // 8a. parseAndApplyDealText (key=value with comments + declarer rotation + plain 4-line)
+  stageSandbox.parseAndApplyDealText(
+    [
+      "# Sample bridge deal",
+      "north = S AK; H QJ; D -; C -;",
+      "east = S 98; H 76; D -; C -; // LHO",
+      "south = S 43; H 54; D -; C -;",
+      "west = S QJ; H AK; D -; C -;",
+      "trump = hearts",
+      "leader = W",
+      "target = 4",
+      "iters = 25",
+      "test_iters = 2,500",
+      "cur_trick = H2 HA",
+      "declarer = S"
+    ].join("\n"),
+    "sample_deal.txt"
+  );
+  assert(getStageEl("trumpSelect").value === "HEARTS",
+         "parseAndApplyDealText sets trump HEARTS");
+  assert(getStageEl("targetTricks").value === 4,
+         "parseAndApplyDealText sets targetTricks 4");
+  assert(getStageEl("numIters").value === 25,
+         "parseAndApplyDealText sets numIters 25");
+  assert(getStageEl("numTestIters").value === "2,500",
+         "parseAndApplyDealText sets numTestIters 2,500");
+  // Declarer=S rotates South into North input
+  assert(getStageEl("inputNorth").value === "S 43; H 54; D -; C -;",
+         "parseAndApplyDealText rotates declarer S to North");
+  assert(getStageEl("inputSouth").value === "S AK; H QJ; D -; C -;",
+         "parseAndApplyDealText rotates dummy N to South");
+
+  stageSandbox.parseAndApplyDealText(
+    "S AK; H -; D -; C -;\nS QJ; H -; D -; C -;\nS 43; H -; D -; C -;\nS 98; H -; D -; C -;"
+  );
+  assert(getStageEl("inputNorth").value === "S AK; H -; D -; C -;",
+         "parseAndApplyDealText plain 4-line North");
+  assert(getStageEl("inputWest").value === "S 98; H -; D -; C -;",
+         "parseAndApplyDealText plain 4-line West");
+
+  // 8b. updateViewMode across actual, success, failure, and missing-actual fallback
+  const viewData = {
+    success: true,
+    tricks_won: 4,
+    total_boards: 10,
+    covered_boards: 7,
+    success_boards: 7,
+    failure_boards: 3,
+    actual_hand: {
+      board_id: 0,
+      succeeded: true,
+      ns_tricks: 4,
+      N: "S AK; H -; D -; C -;",
+      E: "S QJ; H -; D -; C -;",
+      S: "S 43; H -; D -; C -;",
+      W: "S 98; H -; D -; C -;"
+    },
+    sample_hands: [
+      { board_id: 1, N: "S AK; H -; D -; C -;", E: "S QJ; H -; D -; C -;", S: "S 43; H -; D -; C -;", W: "S 98; H -; D -; C -;" }
+    ],
+    failure_sample_hands: [
+      { board_id: 2, N: "S AK; H -; D -; C -;", E: "S 98; H -; D -; C -;", S: "S 43; H -; D -; C -;", W: "S QJ; H -; D -; C -;" }
+    ]
+  };
+  vm.runInContext("currentSolveData = " + JSON.stringify(viewData) + ";", stageSandbox);
+  stageSandbox.updateViewMode("actual");
+  assert(getStageEl("summaryModeBadge").textContent === "Actual Deal (#0)",
+         "updateViewMode actual badge");
+  assert(getStageEl("sampleHandsModeSub").textContent.includes("MAKES, 4 tricks won by N/S"),
+         "updateViewMode actual sub text");
+  assert(getStageEl("cardStatActual").classList.contains("active"),
+         "updateViewMode actual active card");
+
+  stageSandbox.updateViewMode("success");
+  assert(getStageEl("summaryModeBadge").textContent === "Success Deals",
+         "updateViewMode success badge");
+  assert(getStageEl("sampleHandsModeBadge").textContent === "Covered Deals",
+         "updateViewMode success sample badge");
+  assert(getStageEl("cardStatSuccess").classList.contains("active"),
+         "updateViewMode success active card");
+
+  stageSandbox.updateViewMode("failure");
+  assert(getStageEl("summaryModeBadge").textContent === "Failure Deals",
+         "updateViewMode failure badge");
+  assert(getStageEl("sampleHandsModeBadge").textContent === "Non-Covered (Failed) Deals",
+         "updateViewMode failure sample badge");
+  assert(getStageEl("cardStatFailure").classList.contains("active"),
+         "updateViewMode failure active card");
+
+  vm.runInContext("currentSolveData.actual_hand = null;", stageSandbox);
+  stageSandbox.updateViewMode("actual");
+  assert(getStageEl("summaryModeBadge").textContent === "Success Deals",
+         "updateViewMode actual falls back to success when actual_hand is null");
+
+  // 8c. handleMainSolveClick (payload, requirements, polling, result application, error path)
+  getStageEl("inputNorth").value = "S AK; H Q; D -; C -;";
+  getStageEl("inputEast").value = "";
+  getStageEl("inputSouth").value = "S 43; H 5; D -; C -;";
+  getStageEl("inputWest").value = "";
+  getStageEl("inputUnknownCards").value = "S QJ98; H AK;";
+  getStageEl("trumpSelect").value = "SPADES";
+  getStageEl("leaderSelect").value = "NORTH";
+  getStageEl("targetTricks").value = "3";
+  getStageEl("numIters").value = "10";
+  getStageEl("numTestIters").value = "50";
+  getStageEl("wHcpLow").value = "10";
+  getStageEl("wHcpHigh").value = "15";
+
+  let capturedMainPayload = null;
+  let capturedMainSignal = null;
+  stageSandbox.apiSolve = async (payload, signal) => {
+    capturedMainPayload = payload;
+    capturedMainSignal = signal;
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        success: true,
+        tricks_won: 3,
+        total_boards: 10,
+        covered_boards: 8,
+        success_boards: 8,
+        failure_boards: 2,
+        solve_ms: 42.0,
+        invariant_ms: 1.5,
+        best_lead: "SA",
+        tree: { id: 0, label: "#1: SA (S8) S3 (S9)", boards: [0, 1], children: [] },
+        sample_hands: [],
+        failure_sample_hands: []
+      })
+    };
+  };
+  await stageSandbox.handleMainSolveClick();
+  assert(capturedMainPayload !== null, "handleMainSolveClick invoked apiSolve");
+  assert(capturedMainSignal && typeof capturedMainSignal.aborted === "boolean",
+         "handleMainSolveClick passed AbortSignal");
+  assert(capturedMainPayload.trump === "SPADES" && capturedMainPayload.min_tricks === 3,
+         "handleMainSolveClick payload trump and min_tricks");
+  assert(capturedMainPayload.requirements &&
+         capturedMainPayload.requirements.W &&
+         capturedMainPayload.requirements.W.hcp_low === 10 &&
+         capturedMainPayload.requirements.W.hcp_high === 15,
+         "handleMainSolveClick payload includes West HCP requirements");
+  assert(getStageEl("statusBox").className === "status-box status-success",
+         "handleMainSolveClick sets success status");
+  assert(getStageEl("statTricks").textContent === 3,
+         "handleMainSolveClick updates statTricks");
+  assert(getStageEl("statSuccess").textContent === "8/10 (80.0%)",
+         "handleMainSolveClick updates statSuccess");
+  assert(getStageEl("solveBtn").disabled === false,
+         "handleMainSolveClick re-enables solveBtn in finally");
+
+  // Error response path
+  stageSandbox.apiSolve = async () => ({
+    ok: false,
+    status: 500,
+    json: async () => ({ success: false, error: "mock failure" })
+  });
+  await stageSandbox.handleMainSolveClick();
+  assert(getStageEl("statusBox").className === "status-box status-error",
+         "handleMainSolveClick sets error status on solver failure");
+  assert(getStageEl("solveBtn").disabled === false,
+         "handleMainSolveClick re-enables solveBtn after failure");
+
+  // 8d. reconstructContinuationState & handleComputeContinuationClick
+  const partialCtx = {
+    trickNum: 1,
+    leaderIdx: 0,
+    nsTricksBefore: 0,
+    prefixTrickRows: [],
+    playedStates: null,
+    proposedCards: [
+      { seatIdx: 0, seatName: "N", suit: "S", rankStr: "A", clickedToken: "A", fromUnknown: false },
+      { seatIdx: 1, seatName: "E", suit: "H", rankStr: "K", clickedToken: "K", fromUnknown: true }
+    ]
+  };
+  const partialState = stageSandbox.reconstructContinuationState(partialCtx);
+  assert(partialState.startTrickNumForSolve === 1,
+         "reconstructContinuationState partial trick keeps trickNum 1");
+  assert(partialState.curTrickForSolve.join(" ") === "SA HK",
+         "reconstructContinuationState partial curTrickForSolve: " + partialState.curTrickForSolve.join(" "));
+  assert(partialState.remainingBeforeTrickK.E.H.includes("K") &&
+         !partialState.remainingBeforeTrickK.U.H.includes("K"),
+         "reconstructContinuationState moves unknown card HK from U to E");
+
+  const fullTrickCtx = {
+    trickNum: 1,
+    leaderIdx: 0,
+    nsTricksBefore: 0,
+    prefixTrickRows: [],
+    playedStates: null,
+    proposedCards: [
+      { seatIdx: 0, seatName: "N", suit: "S", rankStr: "A", clickedToken: "A", fromUnknown: false },
+      { seatIdx: 1, seatName: "E", suit: "S", rankStr: "8", clickedToken: "8", fromUnknown: true },
+      { seatIdx: 2, seatName: "S", suit: "S", rankStr: "3", clickedToken: "3", fromUnknown: false },
+      { seatIdx: 3, seatName: "W", suit: "S", rankStr: "9", clickedToken: "9", fromUnknown: true }
+    ]
+  };
+  const fullState = stageSandbox.reconstructContinuationState(fullTrickCtx);
+  assert(fullState.startTrickNumForSolve === 2,
+         "reconstructContinuationState complete trick advances trickNum to 2");
+  assert(fullState.nsTricksBeforeSolve === 1,
+         "reconstructContinuationState complete trick increments nsTricksBeforeSolve");
+  assert(fullState.leaderForSolve === "NORTH",
+         "reconstructContinuationState complete trick sets winner NORTH as leader");
+  assert(fullState.prefixTricksToSplice.length === 1 &&
+         fullState.prefixTricksToSplice[0].isProposedTrick === true,
+         "reconstructContinuationState appends proposed trick to prefixTricksToSplice");
+
+  // Full handleComputeContinuationClick with mocked apiSolve
+  vm.runInContext("activeProposalContext = " + JSON.stringify(partialCtx) + ";", stageSandbox);
+  let capturedContPayload = null;
+  stageSandbox.apiSolve = async (payload) => {
+    capturedContPayload = payload;
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        success: true,
+        tricks_won: 3,
+        total_boards: 10,
+        covered_boards: 9,
+        success_boards: 9,
+        failure_boards: 1,
+        solve_ms: 15.0,
+        invariant_ms: 0.5,
+        tree: { id: 0, label: "#1: SA (HK) S3 (S8)", boards: [0], children: [] },
+        sample_hands: [],
+        failure_sample_hands: []
+      })
+    };
+  };
+  await stageSandbox.handleComputeContinuationClick();
+  assert(capturedContPayload !== null, "handleComputeContinuationClick invoked apiSolve");
+  assert(capturedContPayload.reuse_deals === true,
+         "handleComputeContinuationClick sets reuse_deals=true");
+  assert(capturedContPayload.cur_trick.join(" ") === "SA HK",
+         "handleComputeContinuationClick sends cur_trick SA HK");
+  assert(capturedContPayload.requirements &&
+         capturedContPayload.requirements.E &&
+         capturedContPayload.requirements.E.suit_max &&
+         capturedContPayload.requirements.E.suit_max.S === 0,
+         "handleComputeContinuationClick records East void in Spades when showing out");
+  assert(getStageEl("statusBox").className === "status-box status-success",
+         "handleComputeContinuationClick sets success status");
+  assert(getStageEl("statusMessage").textContent.startsWith("Computed Alt line 1:"),
+         "handleComputeContinuationClick sets Alt line 1 status message: " +
+         getStageEl("statusMessage").textContent);
+  assert(getStageEl("solveBtn").disabled === false &&
+         getStageEl("computeNewLineBtn").disabled === true,
+         "handleComputeContinuationClick re-enables solveBtn and updates propose bar in finally");
+  const metricNames = stageSandbox._sentryMetrics.map(m => m.name);
+  assert(metricNames.includes("hand_loaded") &&
+         metricNames.includes("solve_started") &&
+         metricNames.includes("solve_completed") &&
+         metricNames.includes("solve_failed") &&
+         metricNames.includes("propose_line_used"),
+         "Extracted stage helpers emit expected Sentry telemetry metrics: " +
+         metricNames.join(", "));
 })().catch((e) => {
   console.error(e);
   process.exit(1);

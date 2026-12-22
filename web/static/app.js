@@ -549,6 +549,127 @@ function formatSolveTimingText(data, elapsedMsStr) {
   return parts.join(', ');
 }
 
+function renderActualDealView(actualHand) {
+  const statusText = actualHand.succeeded ? 'MAKES' : 'FAILS';
+  const tricksText = actualHand.ns_tricks !== undefined
+    ? `, ${actualHand.ns_tricks} tricks won by N/S`
+    : '';
+  if (summaryModeBadge) {
+    summaryModeBadge.className = 'mode-badge mode-actual';
+    summaryModeBadge.textContent = 'Actual Deal (#0)';
+  }
+  if (sampleHandsModeBadge) {
+    sampleHandsModeBadge.className = 'mode-badge mode-actual';
+    sampleHandsModeBadge.textContent = 'Actual Deal (#0)';
+  }
+  if (summaryModeSub) {
+    summaryModeSub.textContent = `(${statusText}${tricksText})`;
+  }
+  if (sampleHandsModeSub) {
+    sampleHandsModeSub.textContent =
+      `(${statusText}${tricksText} — click card to trace #0 in Decision Tree)`;
+  }
+  if (summaryModeHeader) summaryModeHeader.classList.remove('hidden');
+  if (sampleHandsModeHeader) sampleHandsModeHeader.classList.remove('hidden');
+
+  const distSummary = actualHand.succeeded
+    ? currentSolveData.distribution_summary
+    : currentSolveData.failure_distribution_summary;
+  if (distSummary) {
+    renderDistributionSummary(distSummary);
+  } else {
+    clearDistributionSummary(`Actual Deal (#0) ${statusText}${tricksText}.`);
+  }
+  renderSampleHands([actualHand]);
+}
+
+function renderSampleSetView(mode, counts) {
+  const isSuccess = (mode === 'success');
+  const badgeClass = isSuccess
+    ? 'mode-badge mode-success'
+    : 'mode-badge mode-failure';
+  const summaryBadgeText = isSuccess ? 'Success Deals' : 'Failure Deals';
+  const sampleBadgeText = isSuccess
+    ? 'Covered Deals'
+    : 'Non-Covered (Failed) Deals';
+
+  if (summaryModeBadge) {
+    summaryModeBadge.className = badgeClass;
+    summaryModeBadge.textContent = summaryBadgeText;
+  }
+  if (sampleHandsModeBadge) {
+    sampleHandsModeBadge.className = badgeClass;
+    sampleHandsModeBadge.textContent = sampleBadgeText;
+  }
+
+  const total = counts.sampleTotal;
+  const boardCount = isSuccess ? counts.sampleSuccess : counts.sampleFailure;
+  const evalCount = isSuccess ? counts.success : counts.failure;
+  const sampleList = currentSolveData
+    ? ((isSuccess
+      ? currentSolveData.sample_hands
+      : currentSolveData.failure_sample_hands) || [])
+    : [];
+
+  if (currentSolveData) {
+    const pct = ((boardCount / total) * 100).toFixed(1);
+    const evalPct = ((evalCount / counts.total) * 100).toFixed(1);
+    if (summaryModeSub) {
+      summaryModeSub.textContent = counts.hasEval
+        ? `(${boardCount}/${total} traced boards; ${evalPct}% on ` +
+          `${counts.total.toLocaleString()} eval deals)`
+        : `(${boardCount}/${total} boards, ${pct}%)`;
+    }
+    const actualSuffix = currentSolveData.actual_hand ? ' + Actual #0' : '';
+    if (sampleHandsModeSub) {
+      sampleHandsModeSub.textContent = counts.hasEval
+        ? `(${boardCount}/${total} traced boards — showing ` +
+          `${sampleList.length}${actualSuffix})`
+        : `(${boardCount}/${total} boards, ${pct}% — showing ` +
+          `${sampleList.length}${actualSuffix})`;
+    }
+  }
+  if (summaryModeHeader) summaryModeHeader.classList.remove('hidden');
+  if (sampleHandsModeHeader) sampleHandsModeHeader.classList.remove('hidden');
+
+  const distSummary = currentSolveData
+    ? (isSuccess
+      ? currentSolveData.distribution_summary
+      : currentSolveData.failure_distribution_summary)
+    : null;
+  if (distSummary) {
+    renderDistributionSummary(distSummary);
+  } else {
+    clearDistributionSummary(
+      isSuccess
+        ? 'No distribution summary available for success deals.'
+        : 'No failure distribution summary available (100% success rate or no failure deals).'
+    );
+  }
+
+  const handsToShow = [];
+  if (currentSolveData && currentSolveData.actual_hand) {
+    handsToShow.push(currentSolveData.actual_hand);
+  }
+  const rawSamples = currentSolveData
+    ? (isSuccess
+      ? currentSolveData.sample_hands
+      : currentSolveData.failure_sample_hands)
+    : null;
+  if (Array.isArray(rawSamples)) {
+    handsToShow.push(...rawSamples);
+  }
+  if (handsToShow.length > 0) {
+    renderSampleHands(handsToShow);
+  } else {
+    clearSampleHands(
+      isSuccess
+        ? 'No covered sample hands available.'
+        : 'No failed sample hands available (100% success rate or no failure deals).'
+    );
+  }
+}
+
 function updateViewMode(mode) {
   if (mode === 'actual' &&
       (!currentSolveData || !currentSolveData.actual_hand)) {
@@ -556,9 +677,6 @@ function updateViewMode(mode) {
   }
   activeViewMode = mode;
   const counts = getHeadlineSolveCounts(currentSolveData);
-  const total = counts.sampleTotal;
-  const success = counts.sampleSuccess;
-  const failure = counts.sampleFailure;
 
   if (cardStatSuccess) {
     cardStatSuccess.classList.toggle('active', mode === 'success');
@@ -571,142 +689,11 @@ function updateViewMode(mode) {
   }
 
   if (mode === 'actual' && currentSolveData && currentSolveData.actual_hand) {
-    const ah = currentSolveData.actual_hand;
-    const statusText = ah.succeeded ? 'MAKES' : 'FAILS';
-    const tricksText = ah.ns_tricks !== undefined
-      ? `, ${ah.ns_tricks} tricks won by N/S`
-      : '';
-    if (summaryModeBadge) {
-      summaryModeBadge.className = 'mode-badge mode-actual';
-      summaryModeBadge.textContent = 'Actual Deal (#0)';
-    }
-    if (sampleHandsModeBadge) {
-      sampleHandsModeBadge.className = 'mode-badge mode-actual';
-      sampleHandsModeBadge.textContent = 'Actual Deal (#0)';
-    }
-    if (summaryModeSub) {
-      summaryModeSub.textContent = `(${statusText}${tricksText})`;
-    }
-    if (sampleHandsModeSub) {
-      sampleHandsModeSub.textContent =
-        `(${statusText}${tricksText} — click card to trace #0 in Decision Tree)`;
-    }
-    if (summaryModeHeader) summaryModeHeader.classList.remove('hidden');
-    if (sampleHandsModeHeader) sampleHandsModeHeader.classList.remove('hidden');
-
-    const distSummary = ah.succeeded
-      ? currentSolveData.distribution_summary
-      : currentSolveData.failure_distribution_summary;
-    if (distSummary) {
-      renderDistributionSummary(distSummary);
-    } else {
-      clearDistributionSummary(`Actual Deal (#0) ${statusText}${tricksText}.`);
-    }
-    renderSampleHands([ah]);
+    renderActualDealView(currentSolveData.actual_hand);
     return;
   }
 
-  if (mode === 'success') {
-    if (summaryModeBadge) {
-      summaryModeBadge.className = 'mode-badge mode-success';
-      summaryModeBadge.textContent = 'Success Deals';
-    }
-    if (sampleHandsModeBadge) {
-      sampleHandsModeBadge.className = 'mode-badge mode-success';
-      sampleHandsModeBadge.textContent = 'Covered Deals';
-    }
-    if (currentSolveData) {
-      const pct = ((success / total) * 100).toFixed(1);
-      const evalPct = ((counts.success / counts.total) * 100).toFixed(1);
-      if (summaryModeSub) {
-        summaryModeSub.textContent = counts.hasEval
-          ? `(${success}/${total} traced boards; ${evalPct}% on ` +
-            `${counts.total.toLocaleString()} eval deals)`
-          : `(${success}/${total} boards, ${pct}%)`;
-      }
-      const sampleList = currentSolveData.sample_hands || [];
-      const actualSuffix = currentSolveData.actual_hand ? ' + Actual #0' : '';
-      if (sampleHandsModeSub) {
-        sampleHandsModeSub.textContent = counts.hasEval
-          ? `(${success}/${total} traced boards — showing ` +
-            `${sampleList.length}${actualSuffix})`
-          : `(${success}/${total} boards, ${pct}% — showing ` +
-            `${sampleList.length}${actualSuffix})`;
-      }
-    }
-    if (summaryModeHeader) summaryModeHeader.classList.remove('hidden');
-    if (sampleHandsModeHeader) sampleHandsModeHeader.classList.remove('hidden');
-
-    if (currentSolveData && currentSolveData.distribution_summary) {
-      renderDistributionSummary(currentSolveData.distribution_summary);
-    } else {
-      clearDistributionSummary(
-        'No distribution summary available for success deals.'
-      );
-    }
-
-    const handsToShow = [];
-    if (currentSolveData && currentSolveData.actual_hand) {
-      handsToShow.push(currentSolveData.actual_hand);
-    }
-    if (currentSolveData && Array.isArray(currentSolveData.sample_hands)) {
-      handsToShow.push(...currentSolveData.sample_hands);
-    }
-    if (handsToShow.length > 0) {
-      renderSampleHands(handsToShow);
-    } else {
-      clearSampleHands('No covered sample hands available.');
-    }
-  } else {
-    if (summaryModeBadge) {
-      summaryModeBadge.className = 'mode-badge mode-failure';
-      summaryModeBadge.textContent = 'Failure Deals';
-    }
-    if (sampleHandsModeBadge) {
-      sampleHandsModeBadge.className = 'mode-badge mode-failure';
-      sampleHandsModeBadge.textContent = 'Non-Covered (Failed) Deals';
-    }
-    if (currentSolveData) {
-      const pct = ((failure / total) * 100).toFixed(1);
-      const evalFailPct = ((counts.failure / counts.total) * 100).toFixed(1);
-      if (summaryModeSub) {
-        summaryModeSub.textContent = counts.hasEval
-          ? `(${failure}/${total} traced boards; ${evalFailPct}% on ` +
-            `${counts.total.toLocaleString()} eval deals)`
-          : `(${failure}/${total} boards, ${pct}%)`;
-      }
-      const failSampleList = currentSolveData.failure_sample_hands || [];
-      const actualSuffix = currentSolveData.actual_hand ? ' + Actual #0' : '';
-      if (sampleHandsModeSub) {
-        sampleHandsModeSub.textContent = counts.hasEval
-          ? `(${failure}/${total} traced boards — showing ` +
-            `${failSampleList.length}${actualSuffix})`
-          : `(${failure}/${total} boards, ${pct}% — showing ` +
-            `${failSampleList.length}${actualSuffix})`;
-      }
-    }
-    if (summaryModeHeader) summaryModeHeader.classList.remove('hidden');
-    if (sampleHandsModeHeader) sampleHandsModeHeader.classList.remove('hidden');
-
-    if (currentSolveData && currentSolveData.failure_distribution_summary) {
-      renderDistributionSummary(currentSolveData.failure_distribution_summary);
-    } else {
-      clearDistributionSummary('No failure distribution summary available (100% success rate or no failure deals).');
-    }
-
-    const failHandsToShow = [];
-    if (currentSolveData && currentSolveData.actual_hand) {
-      failHandsToShow.push(currentSolveData.actual_hand);
-    }
-    if (currentSolveData && Array.isArray(currentSolveData.failure_sample_hands)) {
-      failHandsToShow.push(...currentSolveData.failure_sample_hands);
-    }
-    if (failHandsToShow.length > 0) {
-      renderSampleHands(failHandsToShow);
-    } else {
-      clearSampleHands('No failed sample hands available (100% success rate or no failure deals).');
-    }
-  }
+  renderSampleSetView(mode, counts);
 }
 
 if (cardStatSuccess) {
@@ -1281,127 +1268,96 @@ function updateDeclarerBarUI(seat) {
   }
 }
 
-function applyDeclarerRotation(seat, fromModal = false) {
-  const order = ['N', 'E', 'S', 'W'];
-  const idx = order.indexOf(seat);
-  if (idx === -1) return;
-
-  // If loadedBoardHands is not yet set, capture from inputs if all 4 hands are present
-  if (!loadedBoardHands) {
-    const nVal = inputNorth.value.trim();
-    const eVal = inputEast.value.trim();
-    const sVal = inputSouth.value.trim();
-    const wVal = inputWest.value.trim();
-    if (countHandCards(nVal) > 0 && countHandCards(eVal) > 0 &&
-        countHandCards(sVal) > 0 && countHandCards(wVal) > 0) {
-      loadedBoardHands = { N: nVal, E: eVal, S: sVal, W: wVal };
-    } else if ((seat === 'N' || seat === 'S') &&
-               countHandCards(nVal) > 0 && countHandCards(sVal) > 0 &&
-               countHandCards(eVal) === 0 && countHandCards(wVal) === 0) {
-      const prevSeat = currentDeclarerSeat || 'N';
-      if ((prevSeat === 'N' || prevSeat === 'S') && seat !== prevSeat) {
-        // Flip N and S on single-dummy preset when toggling between N and S
-        inputNorth.value = sVal;
-        inputSouth.value = nVal;
-        updateDeclarerBarUI(seat);
-        clearPanels();
-        updateDealSvg();
-      } else {
-        updateDeclarerBarUI(seat);
-      }
-      return;
+function tryFlipSingleDummySeats(seat, nVal, eVal, sVal, wVal) {
+  if ((seat === 'N' || seat === 'S') &&
+      countHandCards(nVal) > 0 && countHandCards(sVal) > 0 &&
+      countHandCards(eVal) === 0 && countHandCards(wVal) === 0) {
+    const prevSeat = currentDeclarerSeat || 'N';
+    if ((prevSeat === 'N' || prevSeat === 'S') && seat !== prevSeat) {
+      // Flip N and S on single-dummy preset when toggling between N and S
+      inputNorth.value = sVal;
+      inputSouth.value = nVal;
+      updateDeclarerBarUI(seat);
+      clearPanels();
+      updateDealSvg();
     } else {
       updateDeclarerBarUI(seat);
-      return;
     }
+    return true;
   }
+  updateDeclarerBarUI(seat);
+  return false;
+}
 
-  const declSeat = order[idx];
-  const lhoSeat = order[(idx + 1) % 4];
-  const dummySeat = order[(idx + 2) % 4];
-  const rhoSeat = order[(idx + 3) % 4];
+function applySimulatedModalRotation(seat, idx, declSeat, lhoSeat, dummySeat, rhoSeat) {
+  const sim = simulateModalInitialPlay(loadedBoardHands, seat, modalContractStrain);
+  trumpSelect.value = modalContractStrain;
+  const baseTarget = 6 + modalContractLevel;
+  const remTarget = Math.max(1, baseTarget - sim.nsCompletedTricksWon);
+  targetTricks.value = remTarget;
 
-  if (fromModal && typeof parseModalFirstRoundCalls === 'function') {
-    const parsedBids = parseModalFirstRoundCalls();
-    loadedFirstRoundCalls = (!parsedBids.error && Array.isArray(parsedBids.calls))
-      ? parsedBids.calls
-      : [];
-  }
-  importedBiddingReqs = computeDefenderBiddingReqsFromFirstRound(
-    loadedFirstRoundCalls,
-    lhoSeat,
-    rhoSeat
-  );
+  const rotatedLeaderIdx = (sim.currentLeaderOrigIdx - idx + 4) % 4;
+  leaderSelect.value = getSeatFullString(rotatedLeaderIdx);
 
-  if (fromModal && typeof simulateModalInitialPlay === 'function') {
-    const sim = simulateModalInitialPlay(loadedBoardHands, seat, modalContractStrain);
-    trumpSelect.value = modalContractStrain;
-    const baseTarget = 6 + modalContractLevel;
-    const remTarget = Math.max(1, baseTarget - sim.nsCompletedTricksWon);
-    targetTricks.value = remTarget;
+  const declAfterComp = formatSuitsToHandStr(sim.remHandsAfterCompleted[declSeat], false);
+  const lhoAfterComp = formatSuitsToHandStr(sim.remHandsAfterCompleted[lhoSeat], false);
+  const dummyAfterComp = formatSuitsToHandStr(sim.remHandsAfterCompleted[dummySeat], false);
+  const rhoAfterComp = formatSuitsToHandStr(sim.remHandsAfterCompleted[rhoSeat], false);
 
-    const rotatedLeaderIdx = (sim.currentLeaderOrigIdx - idx + 4) % 4;
-    leaderSelect.value = getSeatFullString(rotatedLeaderIdx);
+  loadedActualDeal = {
+    N: declAfterComp,
+    E: lhoAfterComp,
+    S: dummyAfterComp,
+    W: rhoAfterComp
+  };
 
-    const declAfterComp = formatSuitsToHandStr(sim.remHandsAfterCompleted[declSeat], false);
-    const lhoAfterComp = formatSuitsToHandStr(sim.remHandsAfterCompleted[lhoSeat], false);
-    const dummyAfterComp = formatSuitsToHandStr(sim.remHandsAfterCompleted[dummySeat], false);
-    const rhoAfterComp = formatSuitsToHandStr(sim.remHandsAfterCompleted[rhoSeat], false);
-
-    loadedActualDeal = {
-      N: declAfterComp,
-      E: lhoAfterComp,
-      S: dummyAfterComp,
-      W: rhoAfterComp
-    };
-
-    const partialDef = {
-      E: { S: [], H: [], D: [], C: [] },
-      W: { S: [], H: [], D: [], C: [] }
-    };
-    sim.currentTrickCards.forEach(c => {
-      if (c.rotatedSeatIdx === 1) {
-        partialDef.E[c.suit].push(c.rankStr === '10' ? 'T' : c.rankStr);
-      } else if (c.rotatedSeatIdx === 3) {
-        partialDef.W[c.suit].push(c.rankStr === '10' ? 'T' : c.rankStr);
-      }
-    });
-    const hasPartialE = ['S', 'H', 'D', 'C'].some(s => partialDef.E[s].length > 0);
-    const hasPartialW = ['S', 'H', 'D', 'C'].some(s => partialDef.W[s].length > 0);
-
-    const lhoAfterAll = formatSuitsToHandStr(sim.remHandsAfterAll[lhoSeat], false);
-    const rhoAfterAll = formatSuitsToHandStr(sim.remHandsAfterAll[rhoSeat], false);
-
-    importedSuitVoids = {
-      E: new Set(sim.voidSuits.E),
-      W: new Set(sim.voidSuits.W)
-    };
-    presetCurTrick = sim.currentTrickCards.map(c => c.code);
-    clearPanels();
-
-    inputNorth.value = declAfterComp;
-    inputSouth.value = dummyAfterComp;
-    inputEast.value = hasPartialE ? formatSuitsToHandStr(partialDef.E, false) : '';
-    inputWest.value = hasPartialW ? formatSuitsToHandStr(partialDef.W, false) : '';
-    if (inputUnknownCards) {
-      inputUnknownCards.value = combineHandsToUnknownString(lhoAfterAll, rhoAfterAll);
+  const partialDef = {
+    E: { S: [], H: [], D: [], C: [] },
+    W: { S: [], H: [], D: [], C: [] }
+  };
+  sim.currentTrickCards.forEach(c => {
+    if (c.rotatedSeatIdx === 1) {
+      partialDef.E[c.suit].push(c.rankStr === '10' ? 'T' : c.rankStr);
+    } else if (c.rotatedSeatIdx === 3) {
+      partialDef.W[c.suit].push(c.rankStr === '10' ? 'T' : c.rankStr);
     }
+  });
+  const hasPartialE = ['S', 'H', 'D', 'C'].some(s => partialDef.E[s].length > 0);
+  const hasPartialW = ['S', 'H', 'D', 'C'].some(s => partialDef.W[s].length > 0);
 
-    updateDeclarerBarUI(seat);
-    const strainSym = getSuitSymbol(modalContractStrain);
-    const contractDesc = `${modalContractLevel}${strainSym} by ${declSeat}`;
-    const playDesc = (sim.completedTricks.length > 0 || sim.currentTrickCards.length > 0)
-      ? ` (${sim.completedTricks.length} completed trick${sim.completedTricks.length !== 1 ? 's' : ''}` +
-        (sim.currentTrickCards.length > 0 ? `, current trick: ${presetCurTrick.join(' ')}` : '') + ')'
-      : '';
-    const bidDesc = (importedBiddingReqs.E.length > 0 || importedBiddingReqs.W.length > 0)
-      ? ` [Bidding: ${loadedFirstRoundCalls.map(c => `${c.seat}:${c.bid}`).join(' ')}]`
-      : '';
-    setStatus('idle', `Loaded ${contractDesc}${playDesc}${bidDesc}. Declarer rotated to North, Dummy (${dummySeat}) to South.`);
-    updateDealSvg();
-    return;
+  const lhoAfterAll = formatSuitsToHandStr(sim.remHandsAfterAll[lhoSeat], false);
+  const rhoAfterAll = formatSuitsToHandStr(sim.remHandsAfterAll[rhoSeat], false);
+
+  importedSuitVoids = {
+    E: new Set(sim.voidSuits.E),
+    W: new Set(sim.voidSuits.W)
+  };
+  presetCurTrick = sim.currentTrickCards.map(c => c.code);
+  clearPanels();
+
+  inputNorth.value = declAfterComp;
+  inputSouth.value = dummyAfterComp;
+  inputEast.value = hasPartialE ? formatSuitsToHandStr(partialDef.E, false) : '';
+  inputWest.value = hasPartialW ? formatSuitsToHandStr(partialDef.W, false) : '';
+  if (inputUnknownCards) {
+    inputUnknownCards.value = combineHandsToUnknownString(lhoAfterAll, rhoAfterAll);
   }
 
+  updateDeclarerBarUI(seat);
+  const strainSym = getSuitSymbol(modalContractStrain);
+  const contractDesc = `${modalContractLevel}${strainSym} by ${declSeat}`;
+  const playDesc = (sim.completedTricks.length > 0 || sim.currentTrickCards.length > 0)
+    ? ` (${sim.completedTricks.length} completed trick${sim.completedTricks.length !== 1 ? 's' : ''}` +
+      (sim.currentTrickCards.length > 0 ? `, current trick: ${presetCurTrick.join(' ')}` : '') + ')'
+    : '';
+  const bidDesc = (importedBiddingReqs.E.length > 0 || importedBiddingReqs.W.length > 0)
+    ? ` [Bidding: ${loadedFirstRoundCalls.map(c => `${c.seat}:${c.bid}`).join(' ')}]`
+    : '';
+  setStatus('idle', `Loaded ${contractDesc}${playDesc}${bidDesc}. Declarer rotated to North, Dummy (${dummySeat}) to South.`);
+  updateDealSvg();
+}
+
+function applyStandardBoardRotation(seat, declSeat, lhoSeat, dummySeat, rhoSeat) {
   const declHand = loadedBoardHands[declSeat] || '';
   const lhoHand = loadedBoardHands[lhoSeat] || '';
   const dummyHand = loadedBoardHands[dummySeat] || '';
@@ -1429,6 +1385,51 @@ function applyDeclarerRotation(seat, fromModal = false) {
   updateDeclarerBarUI(seat);
   setStatus('idle', `Loaded board with ${declSeat} as Declarer (rotated to North) and ${dummySeat} as Dummy (South).`);
   updateDealSvg();
+}
+
+function applyDeclarerRotation(seat, fromModal = false) {
+  const order = ['N', 'E', 'S', 'W'];
+  const idx = order.indexOf(seat);
+  if (idx === -1) return;
+
+  // If loadedBoardHands is not yet set, capture from inputs if all 4 hands are present
+  if (!loadedBoardHands) {
+    const nVal = inputNorth.value.trim();
+    const eVal = inputEast.value.trim();
+    const sVal = inputSouth.value.trim();
+    const wVal = inputWest.value.trim();
+    if (countHandCards(nVal) > 0 && countHandCards(eVal) > 0 &&
+        countHandCards(sVal) > 0 && countHandCards(wVal) > 0) {
+      loadedBoardHands = { N: nVal, E: eVal, S: sVal, W: wVal };
+    } else {
+      tryFlipSingleDummySeats(seat, nVal, eVal, sVal, wVal);
+      return;
+    }
+  }
+
+  const declSeat = order[idx];
+  const lhoSeat = order[(idx + 1) % 4];
+  const dummySeat = order[(idx + 2) % 4];
+  const rhoSeat = order[(idx + 3) % 4];
+
+  if (fromModal && typeof parseModalFirstRoundCalls === 'function') {
+    const parsedBids = parseModalFirstRoundCalls();
+    loadedFirstRoundCalls = (!parsedBids.error && Array.isArray(parsedBids.calls))
+      ? parsedBids.calls
+      : [];
+  }
+  importedBiddingReqs = computeDefenderBiddingReqsFromFirstRound(
+    loadedFirstRoundCalls,
+    lhoSeat,
+    rhoSeat
+  );
+
+  if (fromModal && typeof simulateModalInitialPlay === 'function') {
+    applySimulatedModalRotation(seat, idx, declSeat, lhoSeat, dummySeat, rhoSeat);
+    return;
+  }
+
+  applyStandardBoardRotation(seat, declSeat, lhoSeat, dummySeat, rhoSeat);
 }
 
 document.querySelectorAll('.declarer-seat-btn').forEach(btn => {
@@ -1943,16 +1944,7 @@ if (recropPhotoBtn) {
   });
 }
 
-function parseAndApplyDealText(text, sourceFileName = null) {
-  if (!text) return;
-  loadedBoardHands = null;
-  loadedActualDeal = null;
-  loadedFirstRoundCalls = [];
-  importedBiddingReqs = { E: [], W: [] };
-  importedSuitVoids = { E: new Set(), W: new Set() };
-  presetCurTrick = [];
-  clearPanels();
-  setStatus('idle', 'Ready to solve. Configure hands and click "Solve Deal".');
+function parseDealTextLines(text) {
   const lines = text.split('\n');
   let hasKeys = false;
   const keyValues = {};
@@ -1978,13 +1970,27 @@ function parseAndApplyDealText(text, sourceFileName = null) {
     }
   });
 
-  if (hasKeys) {
-    if (keyValues.north !== undefined || keyValues.n !== undefined) inputNorth.value = keyValues.north || keyValues.n || '';
-    if (keyValues.east !== undefined || keyValues.e !== undefined) inputEast.value = keyValues.east || keyValues.e || '';
-    if (keyValues.south !== undefined || keyValues.s !== undefined) inputSouth.value = keyValues.south || keyValues.s || '';
-    if (keyValues.west !== undefined || keyValues.w !== undefined) inputWest.value = keyValues.west || keyValues.w || '';
+  return { hasKeys, keyValues, plainLines };
+}
 
-    const unknownVal = keyValues.unknown_cards || keyValues.unknown || keyValues.unknowns;
+function applyParsedDealFields(parsed) {
+  const { hasKeys, keyValues, plainLines } = parsed;
+  if (hasKeys) {
+    if (keyValues.north !== undefined || keyValues.n !== undefined) {
+      inputNorth.value = keyValues.north || keyValues.n || '';
+    }
+    if (keyValues.east !== undefined || keyValues.e !== undefined) {
+      inputEast.value = keyValues.east || keyValues.e || '';
+    }
+    if (keyValues.south !== undefined || keyValues.s !== undefined) {
+      inputSouth.value = keyValues.south || keyValues.s || '';
+    }
+    if (keyValues.west !== undefined || keyValues.w !== undefined) {
+      inputWest.value = keyValues.west || keyValues.w || '';
+    }
+
+    const unknownVal =
+      keyValues.unknown_cards || keyValues.unknown || keyValues.unknowns;
     if (unknownVal !== undefined && inputUnknownCards) {
       inputUnknownCards.value = unknownVal;
     }
@@ -2007,7 +2013,10 @@ function parseAndApplyDealText(text, sourceFileName = null) {
     }
 
     if (keyValues.target || keyValues.target_tricks || keyValues.min_tricks) {
-      const tgt = parseInt(keyValues.target || keyValues.target_tricks || keyValues.min_tricks, 10);
+      const tgt = parseInt(
+        keyValues.target || keyValues.target_tricks || keyValues.min_tricks,
+        10
+      );
       if (!isNaN(tgt)) targetTricks.value = tgt;
     }
 
@@ -2033,6 +2042,22 @@ function parseAndApplyDealText(text, sourceFileName = null) {
     inputSouth.value = plainLines[2];
     inputWest.value = plainLines[3];
   }
+}
+
+function parseAndApplyDealText(text, sourceFileName = null) {
+  if (!text) return;
+  loadedBoardHands = null;
+  loadedActualDeal = null;
+  loadedFirstRoundCalls = [];
+  importedBiddingReqs = { E: [], W: [] };
+  importedSuitVoids = { E: new Set(), W: new Set() };
+  presetCurTrick = [];
+  clearPanels();
+  setStatus('idle', 'Ready to solve. Configure hands and click "Solve Deal".');
+
+  const parsed = parseDealTextLines(text);
+  const { keyValues } = parsed;
+  applyParsedDealFields(parsed);
 
   const fileSource = sourceFileName
     ? { fileName: sourceFileName, fileFormat: 'txt', loadType: 'txt' }
@@ -2096,15 +2121,207 @@ if (stopSolveActionBtn) {
   stopSolveActionBtn.addEventListener('click', requestStopSolve);
 }
 
-// Solve Deal Event
-solveBtn.addEventListener('click', async () => {
-  clearPanels();
+function buildDefenderRequirements(partialTrickCards = null) {
+  const reqs = {};
+  const wHcpLowEl = document.getElementById('wHcpLow');
+  const wHcpHighEl = document.getElementById('wHcpHigh');
+  const wHcpLow = wHcpLowEl ? wHcpLowEl.value : '';
+  const wHcpHigh = wHcpHighEl ? wHcpHighEl.value : '';
+  if (wHcpLow || wHcpHigh) {
+    reqs.W = {
+      hcp_low: wHcpLow ? parseInt(wHcpLow, 10) : 0,
+      hcp_high: wHcpHigh ? parseInt(wHcpHigh, 10) : 37
+    };
+  }
+  ['E', 'W'].forEach(seatKey => {
+    const voidSet = importedSuitVoids && importedSuitVoids[seatKey];
+    if (voidSet && voidSet.size > 0) {
+      if (!reqs[seatKey]) reqs[seatKey] = {};
+      if (!reqs[seatKey].suit_max) reqs[seatKey].suit_max = {};
+      voidSet.forEach(s => {
+        reqs[seatKey].suit_max[s] = 0;
+      });
+    }
+    const bidReqs = importedBiddingReqs && importedBiddingReqs[seatKey];
+    if (Array.isArray(bidReqs) && bidReqs.length > 0) {
+      if (!reqs[seatKey]) reqs[seatKey] = {};
+      reqs[seatKey].would_bid = bidReqs.map(r => ({
+        bid: r.bid || '',
+        after: r.after || ''
+      }));
+    }
+  });
+  if (Array.isArray(partialTrickCards) && partialTrickCards.length >= 2) {
+    const leadSuit = partialTrickCards[0] && partialTrickCards[0].suit;
+    if (leadSuit) {
+      for (let i = 1; i < partialTrickCards.length; i++) {
+        const c = partialTrickCards[i];
+        if (!c || !c.suit || c.suit === leadSuit) continue;
+        if (c.seatName === 'E' || c.seatName === 'W') {
+          if (!reqs[c.seatName]) reqs[c.seatName] = {};
+          if (!reqs[c.seatName].suit_max) reqs[c.seatName].suit_max = {};
+          reqs[c.seatName].suit_max[leadSuit] = 0;
+        }
+      }
+    }
+  }
+  return reqs;
+}
+
+function updateSolveSummaryAndMetrics(data, counts, payload, elapsed, solveAttrs, useSafeDivisor = false) {
+  resultsSummary.classList.remove('hidden');
+  statTricks.textContent = data.tricks_won !== undefined
+    ? data.tricks_won
+    : '-';
+  updateLeadStat(data);
+  updateActualStat(data);
+
+  const denom = useSafeDivisor ? Math.max(1, counts.total) : counts.total;
+  const successPct = ((counts.success / denom) * 100).toFixed(1);
+
+  if (statSuccess) {
+    statSuccess.textContent = formatBoardRatioText(counts.success, counts.total);
+  }
+  if (statFailure) {
+    statFailure.textContent = formatBoardRatioText(counts.failure, counts.total);
+  }
+
+  emitSentryMetricCount('solve_completed', 1, solveAttrs);
+  emitSentryMetricDistribution(
+    'solve_duration_ms',
+    Number(elapsed),
+    'millisecond',
+    solveAttrs
+  );
+  emitSentryMetricGauge('solve_num_iters', payload.num_iters, 'none', solveAttrs);
+  emitSentryMetricGauge(
+    'solve_success_pct',
+    Number(successPct),
+    'percent',
+    solveAttrs
+  );
+}
+
+function startSolveStatusPolling(startTime, isActiveFn) {
+  return setInterval(async () => {
+    if (!isActiveFn() || solveStoppedByUser) return;
+    try {
+      const stRes = await apiSolveStatus();
+      if (!isActiveFn() || solveStoppedByUser || !stRes.ok) return;
+      const stData = await stRes.json();
+      if (!isActiveFn() || solveStoppedByUser) return;
+      if (stData && stData.status) {
+        const curSec = ((performance.now() - startTime) / 1000).toFixed(1);
+        const progress = (typeof stData.progress === 'number') ? stData.progress : null;
+        setStatus('running', stData.status, `${curSec} s`, progress);
+      }
+    } catch (_) {
+      // Ignore transient polling errors while solving
+    }
+  }, 200);
+}
+
+function handlePolledSolveStop(solveKind, elapsedSec) {
+  setStatus('idle', 'Solve stopped by user.', `${elapsedSec} s`);
+  emitSentryMetricCount('solve_stopped', 1, {
+    solve_kind: solveKind,
+    backend_mode: backendMode || 'unknown'
+  });
+}
+
+async function runPolledSolveRequest(options) {
+  const {
+    solveKind,
+    payload,
+    runningMessage,
+    extraRequestInfo = null,
+    onBeforeStart = null,
+    onSuccess = null,
+    onFinally = null
+  } = options;
+
   solveStoppedByUser = false;
   activeSolveAbortController = new AbortController();
-  setStatus('running', 'Solving deal and analyzing optimal decision tree...');
-  solveBtn.disabled = true;
+  setStatus('running', runningMessage);
+  if (onBeforeStart) onBeforeStart();
   const startTime = performance.now();
+  emitSentryMetricCount('solve_started', 1, {
+    solve_kind: solveKind,
+    trump: payload.trump
+  });
 
+  let isSolving = true;
+  const statusPollTimer = startSolveStatusPolling(startTime, () => isSolving);
+
+  try {
+    const solveHandInfo = getActivePresetAndHandInfo();
+    lastSolveRequestInfo = Object.assign({
+      solve_kind: solveKind,
+      preset: solveHandInfo.preset,
+      preset_name: solveHandInfo.preset_name,
+      hand_label: solveHandInfo.hand_label
+    }, extraRequestInfo || {}, {
+      payload: JSON.parse(JSON.stringify(payload))
+    });
+    const response = await apiSolve(payload, activeSolveAbortController.signal);
+    const data = await response.json();
+    isSolving = false;
+    clearInterval(statusPollTimer);
+    const elapsed = (performance.now() - startTime).toFixed(1);
+    const elapsedSec = ((performance.now() - startTime) / 1000).toFixed(1);
+
+    if (solveStoppedByUser || (data && data.stopped)) {
+      handlePolledSolveStop(solveKind, elapsedSec);
+      return { stopped: true };
+    }
+
+    if (!response.ok || !data.success) {
+      const errMsg = data.error || `HTTP ${response.status || 'error'}`;
+      setStatus('error', 'Solver failed: ' + errMsg, `${elapsed} ms`);
+      reportRuntimeErrorToSentry(new Error('Solver failed: ' + errMsg), {
+        source: 'solve_error',
+        solve_kind: solveKind,
+        http_status: response.status || 400,
+        solve_payload: lastSolveRequestInfo ? lastSolveRequestInfo.payload : payload
+      });
+      emitSentryMetricCount('solve_failed', 1, {
+        solve_kind: solveKind,
+        backend_mode: backendMode || 'unknown'
+      });
+      return { ok: false, error: errMsg };
+    }
+
+    if (onSuccess) onSuccess(data, elapsed);
+    return { ok: true, data, elapsed };
+  } catch (err) {
+    isSolving = false;
+    clearInterval(statusPollTimer);
+    const elapsedSec = ((performance.now() - startTime) / 1000).toFixed(1);
+    if (solveStoppedByUser || (err && err.name === 'AbortError')) {
+      handlePolledSolveStop(solveKind, elapsedSec);
+    } else {
+      console.error(err);
+      setStatus('error', 'Network or server error: ' + err.message);
+      reportRuntimeErrorToSentry(err, {
+        source: 'solve_network_or_server_error',
+        solve_kind: solveKind,
+        solve_payload: lastSolveRequestInfo ? lastSolveRequestInfo.payload : payload
+      });
+      emitSentryMetricCount('solve_failed', 1, {
+        solve_kind: solveKind,
+        backend_mode: backendMode || 'unknown'
+      });
+    }
+    return { ok: false, error: err };
+  } finally {
+    isSolving = false;
+    clearInterval(statusPollTimer);
+    activeSolveAbortController = null;
+    if (onFinally) onFinally();
+  }
+}
+
+function buildMainSolvePayload() {
   const numThreadsSelect = document.getElementById('numThreads');
   const parsedThreads = numThreadsSelect
     ? parseInt(numThreadsSelect.value, 10)
@@ -2150,240 +2367,104 @@ solveBtn.addEventListener('click', async () => {
     payload.actual_deal = activeActualDeal;
   }
 
-  // Include hand requirements if entered or if voids/bidding were revealed
-  const reqs = {};
-  const wHcpLow = document.getElementById('wHcpLow').value;
-  const wHcpHigh = document.getElementById('wHcpHigh').value;
-  if (wHcpLow || wHcpHigh) {
-    reqs.W = {
-      hcp_low: wHcpLow ? parseInt(wHcpLow, 10) : 0,
-      hcp_high: wHcpHigh ? parseInt(wHcpHigh, 10) : 37
-    };
-  }
-  ['E', 'W'].forEach(seatKey => {
-    const voidSet = importedSuitVoids && importedSuitVoids[seatKey];
-    if (voidSet && voidSet.size > 0) {
-      if (!reqs[seatKey]) reqs[seatKey] = {};
-      if (!reqs[seatKey].suit_max) reqs[seatKey].suit_max = {};
-      voidSet.forEach(s => {
-        reqs[seatKey].suit_max[s] = 0;
-      });
-    }
-    const bidReqs = importedBiddingReqs && importedBiddingReqs[seatKey];
-    if (Array.isArray(bidReqs) && bidReqs.length > 0) {
-      if (!reqs[seatKey]) reqs[seatKey] = {};
-      reqs[seatKey].would_bid = bidReqs.map(r => ({
-        bid: r.bid || '',
-        after: r.after || ''
-      }));
-    }
-  });
+  const reqs = buildDefenderRequirements();
   if (Object.keys(reqs).length > 0) {
     payload.requirements = reqs;
   }
 
-  emitSentryMetricCount('solve_started', 1, {
-    solve_kind: 'main',
-    trump: payload.trump
-  });
+  return { payload, initCurTrick, activeActualDeal };
+}
 
-  let isSolving = true;
-  const statusPollTimer = setInterval(async () => {
-    if (!isSolving || solveStoppedByUser) return;
-    try {
-      const stRes = await apiSolveStatus();
-      if (!isSolving || solveStoppedByUser || !stRes.ok) return;
-      const stData = await stRes.json();
-      if (!isSolving || solveStoppedByUser) return;
-      if (stData && stData.status) {
-        const curSec = ((performance.now() - startTime) / 1000).toFixed(1);
-        const progress = (typeof stData.progress === 'number') ? stData.progress : null;
-        setStatus('running', stData.status, `${curSec} s`, progress);
-      }
-    } catch (_) {
-      // Ignore transient polling errors while solving
+function applyMainSolveResult(data, payload, elapsed, initCurTrick, activeActualDeal) {
+  const timeStr = formatSolveTimingText(data, elapsed);
+  const linesArr = Array.isArray(data.lines) ? data.lines : [];
+  const numLines = linesArr.length > 0
+    ? linesArr.length
+    : (data.num_lines || 1);
+  const hasEval = linesArr.length > 0 && linesArr[0].eval_total_boards > 0;
+  const completeMsg = numLines > 1
+    ? (hasEval
+      ? `Solve complete! (${numLines} finalist lines evaluated)`
+      : `Solve complete! (${numLines} distinct lines found)`)
+    : 'Solve complete!';
+  setStatus('success', completeMsg, timeStr);
+  execTime.textContent = timeStr;
+
+  data.is_forced_lead = (initCurTrick.length > 0);
+  data.declarer_seat = currentDeclarerSeat || 'N';
+  currentSolveData = data;
+  currentSolveData.active_line_index = 0;
+  hasComputedProposedLine = false;
+  proposedAltLines = [];
+  activeProposalContext = null;
+  originalSolveSnapshot = {
+    data: JSON.parse(JSON.stringify(data)),
+    inputs: {
+      north: inputNorth.value,
+      east: inputEast.value,
+      south: inputSouth.value,
+      west: inputWest.value,
+      unknownCards: inputUnknownCards ? inputUnknownCards.value : '',
+      trump: trumpSelect.value,
+      leader: leaderSelect.value,
+      targetTricks: targetTricks.value,
+      numIters: numIters.value,
+      numTestIters: numTestIters ? numTestIters.value : '10,000',
+      progressiveSolve: progressiveSolve
+        ? Boolean(progressiveSolve.checked)
+        : true,
+      curTrick: initCurTrick,
+      declarerSeat: currentDeclarerSeat || 'N',
+      actualDeal: activeActualDeal
+        ? Object.assign({}, activeActualDeal)
+        : null
     }
-  }, 200);
+  };
+  updateProposeLineBarUI();
 
-  try {
-    const solveHandInfo = getActivePresetAndHandInfo();
-    lastSolveRequestInfo = {
-      solve_kind: 'main',
-      preset: solveHandInfo.preset,
-      preset_name: solveHandInfo.preset_name,
-      hand_label: solveHandInfo.hand_label,
-      payload: JSON.parse(JSON.stringify(payload))
-    };
-    const response = await apiSolve(payload, activeSolveAbortController.signal);
-
-    const data = await response.json();
-    isSolving = false;
-    clearInterval(statusPollTimer);
-    const elapsed = (performance.now() - startTime).toFixed(1);
-    const elapsedSec = ((performance.now() - startTime) / 1000).toFixed(1);
-
-    if (solveStoppedByUser || (data && data.stopped)) {
-      setStatus('idle', 'Solve stopped by user.', `${elapsedSec} s`);
-      emitSentryMetricCount('solve_stopped', 1, {
-        solve_kind: 'main',
-        backend_mode: backendMode || 'unknown'
-      });
-      return;
-    }
-
-    if (!response.ok || !data.success) {
-      const errMsg = data.error || `HTTP ${response.status || 'error'}`;
-      setStatus('error', 'Solver failed: ' + errMsg, `${elapsed} ms`);
-      reportRuntimeErrorToSentry(new Error('Solver failed: ' + errMsg), {
-        source: 'solve_error',
-        solve_kind: 'main',
-        http_status: response.status || 400,
-        solve_payload: lastSolveRequestInfo ? lastSolveRequestInfo.payload : payload
-      });
-      emitSentryMetricCount('solve_failed', 1, {
-        solve_kind: 'main',
-        backend_mode: backendMode || 'unknown'
-      });
-      solveBtn.disabled = false;
-      return;
-    }
-
-    const timeStr = formatSolveTimingText(data, elapsed);
-
-    const linesArr = Array.isArray(data.lines) ? data.lines : [];
-    const numLines = linesArr.length > 0
-      ? linesArr.length
-      : (data.num_lines || 1);
-    const hasEval = linesArr.length > 0 && linesArr[0].eval_total_boards > 0;
-    const CompleteMsgForMultiLines = () => {
-      if (hasEval) {
-        return `Solve complete! (${numLines} finalist lines evaluated)`;
-      }
-      return `Solve complete! (${numLines} distinct lines found)`;
-    };
-    const completeMsg = numLines > 1
-      ? CompleteMsgForMultiLines()
-      : 'Solve complete!';
-    setStatus('success', completeMsg, timeStr);
-    execTime.textContent = timeStr;
-
-    data.is_forced_lead = (initCurTrick.length > 0);
-    data.declarer_seat = currentDeclarerSeat || 'N';
-    currentSolveData = data;
-    currentSolveData.active_line_index = 0;
-    hasComputedProposedLine = false;
-    proposedAltLines = [];
-    activeProposalContext = null;
-    originalSolveSnapshot = {
-      data: JSON.parse(JSON.stringify(data)),
-      inputs: {
-        north: inputNorth.value,
-        east: inputEast.value,
-        south: inputSouth.value,
-        west: inputWest.value,
-        unknownCards: inputUnknownCards ? inputUnknownCards.value : '',
-        trump: trumpSelect.value,
-        leader: leaderSelect.value,
-        targetTricks: targetTricks.value,
-        numIters: numIters.value,
-        numTestIters: numTestIters ? numTestIters.value : '10,000',
-        progressiveSolve: progressiveSolve
-          ? Boolean(progressiveSolve.checked)
-          : true,
-        curTrick: initCurTrick,
-        declarerSeat: currentDeclarerSeat || 'N',
-        actualDeal: activeActualDeal
-          ? Object.assign({}, activeActualDeal)
-          : null
-      }
-    };
-    updateProposeLineBarUI();
-
-    // Show summary
-    resultsSummary.classList.remove('hidden');
-    statTricks.textContent = data.tricks_won !== undefined
-      ? data.tricks_won
-      : '-';
-    updateLeadStat(data);
-    updateActualStat(data);
-
-    const counts = getHeadlineSolveCounts(data);
-    const successPct = ((counts.success / counts.total) * 100).toFixed(1);
-
-    if (statSuccess) {
-      statSuccess.textContent =
-        formatBoardRatioText(counts.success, counts.total);
-    }
-    if (statFailure) {
-      statFailure.textContent =
-        formatBoardRatioText(counts.failure, counts.total);
-    }
-    if (traceHandInput) {
-      traceHandInput.placeholder = data.actual_hand
-        ? `0..${counts.sampleTotal}`
-        : `1..${counts.sampleTotal}`;
-    }
-
-    const solveAttrs = {
-      solve_kind: 'main',
-      backend_mode: backendMode || 'unknown',
-      trump: payload.trump,
-      source_type: loadedHandSource
-        ? (loadedHandSource.loadType || 'custom')
-        : 'preset'
-    };
-    emitSentryMetricCount('solve_completed', 1, solveAttrs);
-    emitSentryMetricDistribution(
-      'solve_duration_ms',
-      Number(elapsed),
-      'millisecond',
-      solveAttrs
-    );
-    emitSentryMetricGauge('solve_num_iters', payload.num_iters, 'none', solveAttrs);
-    emitSentryMetricGauge(
-      'solve_success_pct',
-      Number(successPct),
-      'percent',
-      solveAttrs
-    );
-
-    populateEquivalentLinesControls(data, 0);
-
-    // Render the combined decision tree, then the Distribution Summary and
-    // Sample Hands panels for the active view mode (Success vs Failure).
-    renderSolveTree();
-    updateViewMode(activeViewMode);
-
-  } catch (err) {
-    isSolving = false;
-    clearInterval(statusPollTimer);
-    const elapsedSec = ((performance.now() - startTime) / 1000).toFixed(1);
-    if (solveStoppedByUser || (err && err.name === 'AbortError')) {
-      setStatus('idle', 'Solve stopped by user.', `${elapsedSec} s`);
-      emitSentryMetricCount('solve_stopped', 1, {
-        solve_kind: 'main',
-        backend_mode: backendMode || 'unknown'
-      });
-    } else {
-      console.error(err);
-      setStatus('error', 'Network or server error: ' + err.message);
-      reportRuntimeErrorToSentry(err, {
-        source: 'solve_network_or_server_error',
-        solve_kind: 'main',
-        solve_payload: lastSolveRequestInfo ? lastSolveRequestInfo.payload : payload
-      });
-      emitSentryMetricCount('solve_failed', 1, {
-        solve_kind: 'main',
-        backend_mode: backendMode || 'unknown'
-      });
-    }
-  } finally {
-    isSolving = false;
-    clearInterval(statusPollTimer);
-    activeSolveAbortController = null;
-    solveBtn.disabled = false;
+  const counts = getHeadlineSolveCounts(data);
+  if (traceHandInput) {
+    traceHandInput.placeholder = data.actual_hand
+      ? `0..${counts.sampleTotal}`
+      : `1..${counts.sampleTotal}`;
   }
-});
+
+  const solveAttrs = {
+    solve_kind: 'main',
+    backend_mode: backendMode || 'unknown',
+    trump: payload.trump,
+    source_type: loadedHandSource
+      ? (loadedHandSource.loadType || 'custom')
+      : 'preset'
+  };
+  updateSolveSummaryAndMetrics(data, counts, payload, elapsed, solveAttrs, false);
+
+  populateEquivalentLinesControls(data, 0);
+  renderSolveTree();
+  updateViewMode(activeViewMode);
+}
+
+async function handleMainSolveClick() {
+  clearPanels();
+  const { payload, initCurTrick, activeActualDeal } = buildMainSolvePayload();
+  return runPolledSolveRequest({
+    solveKind: 'main',
+    payload,
+    runningMessage: 'Solving deal and analyzing optimal decision tree...',
+    onBeforeStart: () => {
+      solveBtn.disabled = true;
+    },
+    onSuccess: (data, elapsed) => {
+      applyMainSolveResult(data, payload, elapsed, initCurTrick, activeActualDeal);
+    },
+    onFinally: () => {
+      solveBtn.disabled = false;
+    }
+  });
+}
+
+// Solve Deal Event
+solveBtn.addEventListener('click', handleMainSolveClick);
 
 function formatSuitsToHandStr(suitsMap, isUnknownFormat = false) {
   const suitKeys = ['S', 'H', 'D', 'C'];
@@ -2639,540 +2720,432 @@ function formatProposedCardsDescriptor(cards, trickNum) {
   return trickNum > 1 ? `#${trickNum}: ${joined}` : joined;
 }
 
-if (computeNewLineBtn) {
-  computeNewLineBtn.addEventListener('click', async () => {
-    if (!activeProposalContext || activeProposalContext.proposedCards.length === 0) return;
+function removeOneRemainingToken(arr, rankTok) {
+  if (!arr || arr.length === 0) return '2';
+  const normPat = (rankTok === '10') ? 'T' : rankTok;
+  let idx = arr.findIndex(
+    t => ((t === '10' ? 'T' : t).toUpperCase() === normPat.toUpperCase() && t !== 'x')
+  );
+  if (idx === -1 && normPat === 'x') {
+    idx = arr.findIndex(t => t === 'x');
+  }
+  if (idx === -1) {
+    idx = arr.findIndex(t => rankMatchesPattern(t, 'S', normPat, 'S'));
+  }
+  if (idx === -1) {
+    idx = arr.length - 1;
+  }
+  const removed = arr.splice(idx, 1)[0];
+  return (removed === '10') ? 'T' : removed;
+}
 
-    const ctx = activeProposalContext;
-    const proposedCards = ctx.proposedCards.slice();
-    const trumpCode = getTrumpCode();
+function computeRemainingCardsBeforeTrick(ctx) {
+  const eInput = inputEast ? inputEast.value : '';
+  const wInput = inputWest ? inputWest.value : '';
+  const useTracedEW = Boolean(
+    activeTracedDeal &&
+    (activeTracedDeal.E || activeTracedDeal.W) &&
+    countHandCards(eInput) === 0 &&
+    countHandCards(wInput) === 0
+  );
+  const baseHands = {
+    N: inputNorth.value,
+    E: useTracedEW ? (activeTracedDeal.E || '') : eInput,
+    S: inputSouth.value,
+    W: useTracedEW ? (activeTracedDeal.W || '') : wInput,
+    U: (inputUnknownCards && !useTracedEW) ? inputUnknownCards.value.trim() : ''
+  };
 
-    // Determine remaining cards in N, E, S, W, U after tricks 1..K-1
-    const eInput = inputEast ? inputEast.value : '';
-    const wInput = inputWest ? inputWest.value : '';
-    const useTracedEW = Boolean(
-      activeTracedDeal &&
-      (activeTracedDeal.E || activeTracedDeal.W) &&
-      countHandCards(eInput) === 0 &&
-      countHandCards(wInput) === 0
-    );
-    const baseHands = {
-      N: inputNorth.value,
-      E: useTracedEW ? (activeTracedDeal.E || '') : eInput,
-      S: inputSouth.value,
-      W: useTracedEW ? (activeTracedDeal.W || '') : wInput,
-      U: (inputUnknownCards && !useTracedEW) ? inputUnknownCards.value.trim() : ''
-    };
+  const remainingBeforeTrickK = { N: {}, E: {}, S: {}, W: {}, U: {} };
+  ['N', 'E', 'S', 'W', 'U'].forEach(seatKey => {
+    const isUnk = (seatKey === 'U');
+    const suitsData = parseHandToSuits(baseHands[seatKey]);
+    const playState = ctx.playedStates ? ctx.playedStates[seatKey] : null;
+    ['S', 'H', 'D', 'C'].forEach(suitKey => {
+      const baseTokens = tokenizeSuitRanks(suitsData[suitKey] || '-');
+      const tokenItems = buildSeatSuitTokenList(suitKey, baseTokens, playState, isUnk);
+      remainingBeforeTrickK[seatKey][suitKey] = tokenItems
+        .filter(it => it.state === 'normal')
+        .map(it => (it.token === '10' ? 'T' : it.token));
+    });
+  });
+  return remainingBeforeTrickK;
+}
 
-    const remainingBeforeTrickK = { N: {}, E: {}, S: {}, W: {}, U: {} };
-    ['N', 'E', 'S', 'W', 'U'].forEach(seatKey => {
-      const isUnk = (seatKey === 'U');
-      const suitsData = parseHandToSuits(baseHands[seatKey]);
-      const playState = ctx.playedStates ? ctx.playedStates[seatKey] : null;
-      ['S', 'H', 'D', 'C'].forEach(suitKey => {
-        const baseTokens = tokenizeSuitRanks(suitsData[suitKey] || '-');
-        const tokenItems = buildSeatSuitTokenList(suitKey, baseTokens, playState, isUnk);
-        remainingBeforeTrickK[seatKey][suitKey] = tokenItems
-          .filter(it => it.state === 'normal')
-          .map(it => (it.token === '10' ? 'T' : it.token));
-      });
+function reconstructContinuationState(ctx) {
+  const proposedCards = ctx.proposedCards.slice();
+  const trumpCode = getTrumpCode();
+  const remainingBeforeTrickK = computeRemainingCardsBeforeTrick(ctx);
+
+  const prefixTricksToSplice = ctx.prefixTrickRows.map(r => Object.assign({}, r));
+  let nsTricksBeforeSolve = ctx.nsTricksBefore;
+  let startTrickNumForSolve = ctx.trickNum;
+  let leaderForSolve = getSeatFullString(ctx.leaderIdx);
+  let curTrickForSolve = [];
+
+  if (proposedCards.length === 4) {
+    // Complete trick K: remove all 4 proposed cards from their hands/Unknown pool
+    const completedCards = proposedCards.map(c => {
+      let actualTok = c.clickedToken || c.rankStr;
+      if (c.fromUnknown) {
+        actualTok = removeOneRemainingToken(remainingBeforeTrickK.U[c.suit], actualTok);
+      } else {
+        actualTok = removeOneRemainingToken(remainingBeforeTrickK[c.seatName][c.suit], actualTok);
+      }
+      const resolvedRank = (actualTok === 'x') ? 'x' : actualTok.toUpperCase();
+      const cardObj = parseSingleCardToken(`${c.suit}${resolvedRank}`, proposedCards[0].suit, trumpCode);
+      cardObj.seatIdx = c.seatIdx;
+      cardObj.seatName = c.seatName;
+      return cardObj;
     });
 
-    const removeOneToken = (arr, rankTok) => {
-      if (!arr || arr.length === 0) return '2';
-      const normPat = (rankTok === '10') ? 'T' : rankTok;
-      let idx = arr.findIndex(t => ((t === '10' ? 'T' : t).toUpperCase() === normPat.toUpperCase() && t !== 'x'));
-      if (idx === -1 && normPat === 'x') {
-        idx = arr.findIndex(t => t === 'x');
-      }
-      if (idx === -1) {
-        idx = arr.findIndex(t => rankMatchesPattern(t, 'S', normPat, 'S'));
-      }
-      if (idx === -1) {
-        idx = arr.length - 1;
-      }
-      const removed = arr.splice(idx, 1)[0];
-      return (removed === '10') ? 'T' : removed;
-    };
-
-    const prefixTricksToSplice = ctx.prefixTrickRows.map(r => Object.assign({}, r));
-    let nsTricksBeforeSolve = ctx.nsTricksBefore;
-    let startTrickNumForSolve = ctx.trickNum;
-    let leaderForSolve = getSeatFullString(ctx.leaderIdx);
-    let curTrickForSolve = [];
-
-    if (proposedCards.length === 4) {
-      // Complete trick K: remove all 4 proposed cards from their hands/Unknown pool
-      const completedCards = proposedCards.map(c => {
-        let actualTok = c.clickedToken || c.rankStr;
-        if (c.fromUnknown) {
-          actualTok = removeOneToken(remainingBeforeTrickK.U[c.suit], actualTok);
-        } else {
-          actualTok = removeOneToken(remainingBeforeTrickK[c.seatName][c.suit], actualTok);
-        }
-        const resolvedRank = (actualTok === 'x') ? 'x' : actualTok.toUpperCase();
-        const cardObj = parseSingleCardToken(`${c.suit}${resolvedRank}`, proposedCards[0].suit, trumpCode);
-        cardObj.seatIdx = c.seatIdx;
-        cardObj.seatName = c.seatName;
-        return cardObj;
-      });
-
-      const { winningIdx, winnerCard } = evaluateTrickWinner(completedCards, trumpCode);
-      const winnerSeatIdx = winnerCard ? winnerCard.seatIdx : ctx.leaderIdx;
-      const winnerSeatName = getSeatName(winnerSeatIdx);
-      if (winnerSeatName === 'N' || winnerSeatName === 'S') {
-        nsTricksBeforeSolve++;
-      }
-
-      prefixTricksToSplice.push({
-        trickNum: ctx.trickNum,
-        leadSeatIdx: ctx.leaderIdx,
-        leadSeatName: getSeatName(ctx.leaderIdx),
-        cards: completedCards,
-        winningCardIdx: winningIdx,
-        winnerSeat: winnerSeatName,
-        winnerSeatIdx: winnerSeatIdx,
-        isProposedTrick: true
-      });
-
-      startTrickNumForSolve = ctx.trickNum + 1;
-      leaderForSolve = getSeatFullString(winnerSeatIdx);
-      curTrickForSolve = [];
-    } else {
-      // Partial trick K (1..3 cards): cards must remain in the hands passed to /api/solve
-      // because HandleSolve plays cur_trick from the starting hands!
-      // Any card clicked from Unknown Cards must be moved from U into E or W's hand.
-      curTrickForSolve = proposedCards.map(c => {
-        let actualTok = c.clickedToken || c.rankStr;
-        if (c.fromUnknown) {
-          actualTok = removeOneToken(remainingBeforeTrickK.U[c.suit], actualTok);
-          remainingBeforeTrickK[c.seatName][c.suit].push(actualTok);
-        }
-        const r = (actualTok === '10') ? 'T' : (actualTok === 'H' ? 'X' : actualTok);
-        return `${c.suit}${r}`;
-      });
+    const { winningIdx, winnerCard } = evaluateTrickWinner(completedCards, trumpCode);
+    const winnerSeatIdx = winnerCard ? winnerCard.seatIdx : ctx.leaderIdx;
+    const winnerSeatName = getSeatName(winnerSeatIdx);
+    if (winnerSeatName === 'N' || winnerSeatName === 'S') {
+      nsTricksBeforeSolve++;
     }
 
-    const origTargetInput = (originalSolveSnapshot && originalSolveSnapshot.inputs)
-      ? parseInt(originalSolveSnapshot.inputs.targetTricks, 10)
-      : parseInt(targetTricks.value, 10);
-    const fullTargetTricks = isNaN(origTargetInput) ? 1 : origTargetInput;
-    const remainingMinTricks = Math.max(0, fullTargetTricks - nsTricksBeforeSolve);
-
-    const numThreadsSelect = document.getElementById('numThreads');
-    const parsedThreads = numThreadsSelect ? parseInt(numThreadsSelect.value, 10) : 16;
-
-    const replayTricksPayload = prefixTricksToSplice.map(pt =>
-      (pt.cards || []).map(c => {
-        const rawR = c.rankStr || 'x';
-        const r = (rawR === '10') ? 'T' : (rawR === 'H' ? 'X' : rawR);
-        return `${c.suit || 'S'}${r}`;
-      })
-    );
-    const replayBoardTricksPayload = prefixTricksToSplice.map(pt =>
-      (!pt.isProposedTrick && pt.boardToTrick &&
-       typeof pt.boardToTrick === 'object')
-        ? pt.boardToTrick
-        : {}
-    );
-    const hasAnyBoardTrickMap = replayBoardTricksPayload.some(
-      m => Object.keys(m).length > 0
-    );
-
-    const parsedNumIters = Math.max(
-      1,
-      parseDealCountInput(numIters ? numIters.value : '100', 100)
-    );
-    const parsedTestIters = parseDealCountInput(
-      numTestIters ? numTestIters.value : '10,000',
-      10000
-    );
-    const payload = {
-      hands: {
-        N: formatSuitsToHandStr(remainingBeforeTrickK.N, false),
-        E: formatSuitsToHandStr(remainingBeforeTrickK.E, false),
-        S: formatSuitsToHandStr(remainingBeforeTrickK.S, false),
-        W: formatSuitsToHandStr(remainingBeforeTrickK.W, false)
-      },
-      trump: trumpSelect.value,
-      leader: leaderForSolve,
-      min_tricks: remainingMinTricks,
-      num_iters: parsedNumIters,
-      progressive: progressiveSolve ? Boolean(progressiveSolve.checked) : true,
-      num_threads: isNaN(parsedThreads) ? 16 : parsedThreads,
-      cur_trick: curTrickForSolve,
-      start_trick_num: startTrickNumForSolve,
-      initial_ns_tricks: nsTricksBeforeSolve,
-      reuse_deals: true,
-      replay_tricks: replayTricksPayload,
-      max_finalists: 1
-    };
-    if (hasAnyBoardTrickMap) {
-      payload.replay_board_tricks = replayBoardTricksPayload;
-    }
-
-    const defIdx = (ctx.leaderIdx % 2 !== 0) ? 0 : 1;
-    let keptDefenderBranchInTrick = false;
-    if (Array.isArray(ctx.branchTrickCards) &&
-        proposedCards.length > defIdx &&
-        ctx.branchTrickCards.length > defIdx) {
-      keptDefenderBranchInTrick = true;
-      for (let j = 0; j <= defIdx; j++) {
-        const pCard = proposedCards[j];
-        const bCard = ctx.branchTrickCards[j];
-        if (!pCard || !bCard) {
-          keptDefenderBranchInTrick = false;
-          break;
-        }
-        const pRank = (pCard.clickedToken || pCard.rankStr || '');
-        const bRank = (bCard.rankStr || '');
-        const normP =
-          (pRank === '10' ? 'T' : (pRank === 'X' ? 'H' : pRank)).toUpperCase();
-        const normB =
-          (bRank === '10' ? 'T' : (bRank === 'X' ? 'H' : bRank)).toUpperCase();
-        if (pCard.suit !== bCard.suit || normP !== normB) {
-          keptDefenderBranchInTrick = false;
-          break;
-        }
-      }
-    }
-    const candidateBranchIds =
-      (keptDefenderBranchInTrick &&
-       Array.isArray(ctx.branchInTrickIds) &&
-       ctx.branchInTrickIds.length > 0)
-        ? ctx.branchInTrickIds
-        : ctx.branchBeforeTrickIds;
-    const baseTotalDeals =
-      (originalSolveSnapshot && originalSolveSnapshot.data &&
-       originalSolveSnapshot.data.total_boards)
-        ? originalSolveSnapshot.data.total_boards
-        : parsedNumIters;
-    if (Array.isArray(candidateBranchIds) &&
-        candidateBranchIds.length > 0 &&
-        candidateBranchIds.length < baseTotalDeals) {
-      payload.branch_board_ids = candidateBranchIds;
-    }
-    const canEvalProposed =
-      startTrickNumForSolve === 1 &&
-      replayTricksPayload.length === 0 &&
-      !payload.branch_board_ids &&
-      !proposedCards.some(c => c.fromUnknown);
-    payload.eval_iters = canEvalProposed ? parsedTestIters : 0;
-
-    const remUnknownStr = formatSuitsToHandStr(remainingBeforeTrickK.U, true);
-    if (remUnknownStr) {
-      payload.unknown_cards = remUnknownStr;
-    }
-
-    const snapActualDeal = (originalSolveSnapshot && originalSolveSnapshot.inputs && originalSolveSnapshot.inputs.actualDeal)
-      ? originalSolveSnapshot.inputs.actualDeal
-      : getActiveActualDeal();
-    if (snapActualDeal) {
-      payload.actual_deal = snapActualDeal;
-      payload.initial_leader = (originalSolveSnapshot && originalSolveSnapshot.inputs && originalSolveSnapshot.inputs.leader)
-        ? originalSolveSnapshot.inputs.leader
-        : leaderSelect.value;
-    }
-
-    // Preserve any HCP requirements and record void suits when E or W showed
-    // out (played a card of a different suit than the suit led) on a prefix
-    // trick, earlier in the current trick, or during imported initial play.
-    const reqs = {};
-    const wHcpLowEl = document.getElementById('wHcpLow');
-    const wHcpHighEl = document.getElementById('wHcpHigh');
-    const wHcpLow = wHcpLowEl ? wHcpLowEl.value : '';
-    const wHcpHigh = wHcpHighEl ? wHcpHighEl.value : '';
-    if (wHcpLow || wHcpHigh) {
-      reqs.W = {
-        hcp_low: wHcpLow ? parseInt(wHcpLow, 10) : 0,
-        hcp_high: wHcpHigh ? parseInt(wHcpHigh, 10) : 37
-      };
-    }
-    ['E', 'W'].forEach(seatKey => {
-      const voidSet = importedSuitVoids && importedSuitVoids[seatKey];
-      if (voidSet && voidSet.size > 0) {
-        if (!reqs[seatKey]) reqs[seatKey] = {};
-        if (!reqs[seatKey].suit_max) reqs[seatKey].suit_max = {};
-        voidSet.forEach(s => {
-          reqs[seatKey].suit_max[s] = 0;
-        });
-      }
-      const bidReqs = importedBiddingReqs && importedBiddingReqs[seatKey];
-      if (Array.isArray(bidReqs) && bidReqs.length > 0) {
-        if (!reqs[seatKey]) reqs[seatKey] = {};
-        reqs[seatKey].would_bid = bidReqs.map(r => ({
-          bid: r.bid || '',
-          after: r.after || ''
-        }));
-      }
-    });
-    const recordVoidIfShowedOut = (trickCards) => {
-      if (!Array.isArray(trickCards) || trickCards.length < 2) return;
-      const leadSuit = trickCards[0] && trickCards[0].suit;
-      if (!leadSuit) return;
-      for (let i = 1; i < trickCards.length; i++) {
-        const c = trickCards[i];
-        if (!c || !c.suit || c.suit === leadSuit) continue;
-        if (c.seatName === 'E' || c.seatName === 'W') {
-          if (!reqs[c.seatName]) reqs[c.seatName] = {};
-          if (!reqs[c.seatName].suit_max) reqs[c.seatName].suit_max = {};
-          reqs[c.seatName].suit_max[leadSuit] = 0;
-        }
-      }
-    };
-    if (proposedCards.length > 1 && proposedCards.length < 4) {
-      recordVoidIfShowedOut(proposedCards);
-    }
-    if (Object.keys(reqs).length > 0) {
-      payload.requirements = reqs;
-    }
-
-    solveStoppedByUser = false;
-    activeSolveAbortController = new AbortController();
-    setStatus('running', `Computing new line from Trick #${ctx.trickNum}...`);
-    computeNewLineBtn.disabled = true;
-    solveBtn.disabled = true;
-    const startTime = performance.now();
-    emitSentryMetricCount('propose_line_used', 1, {
-      trick_num: ctx.trickNum,
-      cards_count: proposedCards.length
-    });
-    emitSentryMetricCount('solve_started', 1, {
-      solve_kind: 'proposed_line',
-      trump: payload.trump
+    prefixTricksToSplice.push({
+      trickNum: ctx.trickNum,
+      leadSeatIdx: ctx.leaderIdx,
+      leadSeatName: getSeatName(ctx.leaderIdx),
+      cards: completedCards,
+      winningCardIdx: winningIdx,
+      winnerSeat: winnerSeatName,
+      winnerSeatIdx: winnerSeatIdx,
+      isProposedTrick: true
     });
 
-    let isSolving = true;
-    const statusPollTimer = setInterval(async () => {
-      if (!isSolving || solveStoppedByUser) return;
-      try {
-        const stRes = await apiSolveStatus();
-        if (!isSolving || solveStoppedByUser || !stRes.ok) return;
-        const stData = await stRes.json();
-        if (!isSolving || solveStoppedByUser) return;
-        if (stData && stData.status) {
-          const curSec = ((performance.now() - startTime) / 1000).toFixed(1);
-          const progress = (typeof stData.progress === 'number') ? stData.progress : null;
-          setStatus('running', stData.status, `${curSec} s`, progress);
-        }
-      } catch (_) {}
-    }, 200);
-
-    try {
-      const solveHandInfo = getActivePresetAndHandInfo();
-      lastSolveRequestInfo = {
-        solve_kind: 'proposed_line',
-        preset: solveHandInfo.preset,
-        preset_name: solveHandInfo.preset_name,
-        hand_label: solveHandInfo.hand_label,
-        trick_num: ctx.trickNum,
-        proposed_cards: proposedCards.map(
-          c => `${c.seatName}:${c.suit || ''}${c.rankStr || c.rank || ''}`
-        ),
-        payload: JSON.parse(JSON.stringify(payload))
-      };
-      const response = await apiSolve(payload, activeSolveAbortController.signal);
-
-      const data = await response.json();
-      isSolving = false;
-      clearInterval(statusPollTimer);
-      const elapsed = (performance.now() - startTime).toFixed(1);
-      const elapsedSec = ((performance.now() - startTime) / 1000).toFixed(1);
-
-      if (solveStoppedByUser || (data && data.stopped)) {
-        setStatus('idle', 'Solve stopped by user.', `${elapsedSec} s`);
-        emitSentryMetricCount('solve_stopped', 1, {
-          solve_kind: 'proposed_line',
-          backend_mode: backendMode || 'unknown'
-        });
-        return;
+    startTrickNumForSolve = ctx.trickNum + 1;
+    leaderForSolve = getSeatFullString(winnerSeatIdx);
+    curTrickForSolve = [];
+  } else {
+    // Partial trick K (1..3 cards): cards must remain in the hands passed to /api/solve
+    // because HandleSolve plays cur_trick from the starting hands!
+    // Any card clicked from Unknown Cards must be moved from U into E or W's hand.
+    curTrickForSolve = proposedCards.map(c => {
+      let actualTok = c.clickedToken || c.rankStr;
+      if (c.fromUnknown) {
+        actualTok = removeOneRemainingToken(remainingBeforeTrickK.U[c.suit], actualTok);
+        remainingBeforeTrickK[c.seatName][c.suit].push(actualTok);
       }
+      const r = (actualTok === '10') ? 'T' : (actualTok === 'H' ? 'X' : actualTok);
+      return `${c.suit}${r}`;
+    });
+  }
 
-      if (!response.ok || !data.success) {
-        const errMsg = data.error || `HTTP ${response.status || 'error'}`;
-        setStatus('error', 'Solver failed: ' + errMsg, `${elapsed} ms`);
-        reportRuntimeErrorToSentry(new Error('Solver failed: ' + errMsg), {
-          source: 'solve_error',
-          solve_kind: 'proposed_line',
-          http_status: response.status || 400,
-          solve_payload: lastSolveRequestInfo ? lastSolveRequestInfo.payload : payload
-        });
-        emitSentryMetricCount('solve_failed', 1, {
-          solve_kind: 'proposed_line',
-          backend_mode: backendMode || 'unknown'
-        });
-        computeNewLineBtn.disabled = false;
-        solveBtn.disabled = false;
-        return;
+  return {
+    proposedCards,
+    remainingBeforeTrickK,
+    prefixTricksToSplice,
+    nsTricksBeforeSolve,
+    startTrickNumForSolve,
+    leaderForSolve,
+    curTrickForSolve
+  };
+}
+
+function resolveContinuationBranchBoardIds(ctx, proposedCards, parsedNumIters) {
+  const defIdx = (ctx.leaderIdx % 2 !== 0) ? 0 : 1;
+  let keptDefenderBranchInTrick = false;
+  if (Array.isArray(ctx.branchTrickCards) &&
+      proposedCards.length > defIdx &&
+      ctx.branchTrickCards.length > defIdx) {
+    keptDefenderBranchInTrick = true;
+    for (let j = 0; j <= defIdx; j++) {
+      const pCard = proposedCards[j];
+      const bCard = ctx.branchTrickCards[j];
+      if (!pCard || !bCard) {
+        keptDefenderBranchInTrick = false;
+        break;
       }
+      const pRank = (pCard.clickedToken || pCard.rankStr || '');
+      const bRank = (bCard.rankStr || '');
+      const normP =
+        (pRank === '10' ? 'T' : (pRank === 'X' ? 'H' : pRank)).toUpperCase();
+      const normB =
+        (bRank === '10' ? 'T' : (bRank === 'X' ? 'H' : bRank)).toUpperCase();
+      if (pCard.suit !== bCard.suit || normP !== normB) {
+        keptDefenderBranchInTrick = false;
+        break;
+      }
+    }
+  }
+  const candidateBranchIds =
+    (keptDefenderBranchInTrick &&
+     Array.isArray(ctx.branchInTrickIds) &&
+     ctx.branchInTrickIds.length > 0)
+      ? ctx.branchInTrickIds
+      : ctx.branchBeforeTrickIds;
+  const baseTotalDeals =
+    (originalSolveSnapshot && originalSolveSnapshot.data &&
+     originalSolveSnapshot.data.total_boards)
+      ? originalSolveSnapshot.data.total_boards
+      : parsedNumIters;
+  if (Array.isArray(candidateBranchIds) &&
+      candidateBranchIds.length > 0 &&
+      candidateBranchIds.length < baseTotalDeals) {
+    return candidateBranchIds;
+  }
+  return null;
+}
 
-      const timeStr = formatSolveTimingText(data, elapsed);
-      const counts = getHeadlineSolveCounts(data);
-      const total = counts.sampleTotal;
-      const success = counts.sampleSuccess;
-      const failure = counts.sampleFailure;
+function buildReplayTricksPayload(prefixTricksToSplice) {
+  const replayTricksPayload = prefixTricksToSplice.map(pt =>
+    (pt.cards || []).map(c => {
+      const rawR = c.rankStr || 'x';
+      const r = (rawR === '10') ? 'T' : (rawR === 'H' ? 'X' : rawR);
+      return `${c.suit || 'S'}${r}`;
+    })
+  );
+  const replayBoardTricksPayload = prefixTricksToSplice.map(pt =>
+    (!pt.isProposedTrick && pt.boardToTrick &&
+     typeof pt.boardToTrick === 'object')
+      ? pt.boardToTrick
+      : {}
+  );
+  const hasAnyBoardTrickMap = replayBoardTricksPayload.some(
+    m => Object.keys(m).length > 0
+  );
+  return { replayTricksPayload, replayBoardTricksPayload, hasAnyBoardTrickMap };
+}
 
-      if (prefixTricksToSplice.length > 0) {
-        data.tree = splicePrefixTricksOntoTree(
-          prefixTricksToSplice,
-          data.tree,
+function buildContinuationPayload(ctx, state) {
+  const {
+    proposedCards,
+    remainingBeforeTrickK,
+    prefixTricksToSplice,
+    nsTricksBeforeSolve,
+    startTrickNumForSolve,
+    leaderForSolve,
+    curTrickForSolve
+  } = state;
+
+  const origTargetInput = (originalSolveSnapshot && originalSolveSnapshot.inputs)
+    ? parseInt(originalSolveSnapshot.inputs.targetTricks, 10)
+    : parseInt(targetTricks.value, 10);
+  const fullTargetTricks = isNaN(origTargetInput) ? 1 : origTargetInput;
+  const remainingMinTricks = Math.max(0, fullTargetTricks - nsTricksBeforeSolve);
+
+  const numThreadsSelect = document.getElementById('numThreads');
+  const parsedThreads = numThreadsSelect ? parseInt(numThreadsSelect.value, 10) : 16;
+
+  const {
+    replayTricksPayload,
+    replayBoardTricksPayload,
+    hasAnyBoardTrickMap
+  } = buildReplayTricksPayload(prefixTricksToSplice);
+
+  const parsedNumIters = Math.max(
+    1,
+    parseDealCountInput(numIters ? numIters.value : '100', 100)
+  );
+  const parsedTestIters = parseDealCountInput(
+    numTestIters ? numTestIters.value : '10,000',
+    10000
+  );
+  const payload = {
+    hands: {
+      N: formatSuitsToHandStr(remainingBeforeTrickK.N, false),
+      E: formatSuitsToHandStr(remainingBeforeTrickK.E, false),
+      S: formatSuitsToHandStr(remainingBeforeTrickK.S, false),
+      W: formatSuitsToHandStr(remainingBeforeTrickK.W, false)
+    },
+    trump: trumpSelect.value,
+    leader: leaderForSolve,
+    min_tricks: remainingMinTricks,
+    num_iters: parsedNumIters,
+    progressive: progressiveSolve ? Boolean(progressiveSolve.checked) : true,
+    num_threads: isNaN(parsedThreads) ? 16 : parsedThreads,
+    cur_trick: curTrickForSolve,
+    start_trick_num: startTrickNumForSolve,
+    initial_ns_tricks: nsTricksBeforeSolve,
+    reuse_deals: true,
+    replay_tricks: replayTricksPayload,
+    max_finalists: 1
+  };
+  if (hasAnyBoardTrickMap) {
+    payload.replay_board_tricks = replayBoardTricksPayload;
+  }
+
+  const branchBoardIds = resolveContinuationBranchBoardIds(ctx, proposedCards, parsedNumIters);
+  if (branchBoardIds) {
+    payload.branch_board_ids = branchBoardIds;
+  }
+  const canEvalProposed =
+    startTrickNumForSolve === 1 &&
+    replayTricksPayload.length === 0 &&
+    !payload.branch_board_ids &&
+    !proposedCards.some(c => c.fromUnknown);
+  payload.eval_iters = canEvalProposed ? parsedTestIters : 0;
+
+  const remUnknownStr = formatSuitsToHandStr(remainingBeforeTrickK.U, true);
+  if (remUnknownStr) {
+    payload.unknown_cards = remUnknownStr;
+  }
+
+  const snapActualDeal = (originalSolveSnapshot && originalSolveSnapshot.inputs && originalSolveSnapshot.inputs.actualDeal)
+    ? originalSolveSnapshot.inputs.actualDeal
+    : getActiveActualDeal();
+  if (snapActualDeal) {
+    payload.actual_deal = snapActualDeal;
+    payload.initial_leader = (originalSolveSnapshot && originalSolveSnapshot.inputs && originalSolveSnapshot.inputs.leader)
+      ? originalSolveSnapshot.inputs.leader
+      : leaderSelect.value;
+  }
+
+  const reqs = buildDefenderRequirements(
+    (proposedCards.length > 1 && proposedCards.length < 4) ? proposedCards : null
+  );
+  if (Object.keys(reqs).length > 0) {
+    payload.requirements = reqs;
+  }
+
+  return payload;
+}
+
+function applyPrefixTricksToSolveData(data, prefixTricksToSplice, counts) {
+  if (prefixTricksToSplice.length === 0) return;
+  const { sampleTotal: total, sampleSuccess: success, sampleFailure: failure } = counts;
+  data.tree = splicePrefixTricksOntoTree(
+    prefixTricksToSplice,
+    data.tree,
+    total,
+    success,
+    failure,
+    data.active_board_ids
+  );
+  if (Array.isArray(data.lines)) {
+    data.lines.forEach(lineObj => {
+      if (lineObj && lineObj.tree) {
+        lineObj.tree = splicePrefixTricksOntoTree(
+          prefixTricksToSplice.map(r => Object.assign({}, r)),
+          lineObj.tree,
           total,
           success,
           failure,
           data.active_board_ids
         );
-        if (Array.isArray(data.lines)) {
-          data.lines.forEach(lineObj => {
-            if (lineObj && lineObj.tree) {
-              lineObj.tree = splicePrefixTricksOntoTree(
-                prefixTricksToSplice.map(r => Object.assign({}, r)),
-                lineObj.tree,
-                total,
-                success,
-                failure,
-                data.active_board_ids
-              );
-            }
-          });
-        }
-        if (originalSolveSnapshot && originalSolveSnapshot.inputs) {
-          data.leader = originalSolveSnapshot.inputs.leader;
-        }
-        if (originalSolveSnapshot &&
-            originalSolveSnapshot.data &&
-            originalSolveSnapshot.data.best_lead) {
-          data.best_lead = originalSolveSnapshot.data.best_lead;
-        }
       }
+    });
+  }
+  if (originalSolveSnapshot && originalSolveSnapshot.inputs) {
+    data.leader = originalSolveSnapshot.inputs.leader;
+  }
+  if (originalSolveSnapshot &&
+      originalSolveSnapshot.data &&
+      originalSolveSnapshot.data.best_lead) {
+    data.best_lead = originalSolveSnapshot.data.best_lead;
+  }
+}
 
-      const origForcedLead = Boolean(
-        originalSolveSnapshot &&
-        originalSolveSnapshot.inputs &&
-        Array.isArray(originalSolveSnapshot.inputs.curTrick) &&
-        originalSolveSnapshot.inputs.curTrick.length > 0
-      );
-      data.is_forced_lead =
-        origForcedLead || (ctx.trickNum === 1 && proposedCards.length > 0);
-      data.declarer_seat =
-        (originalSolveSnapshot &&
-          originalSolveSnapshot.inputs &&
-          originalSolveSnapshot.inputs.declarerSeat) ||
-        (currentSolveData && currentSolveData.declarer_seat) ||
-        currentDeclarerSeat ||
-        'N';
+function spliceContinuationSubtree(data, ctx, state, payload, elapsed) {
+  const { proposedCards, prefixTricksToSplice } = state;
+  const timeStr = formatSolveTimingText(data, elapsed);
+  const counts = getHeadlineSolveCounts(data);
+  const total = counts.sampleTotal;
 
-      const altNumber = proposedAltLines.length + 1;
-      const altDescriptor = formatProposedCardsDescriptor(
-        proposedCards,
-        ctx.trickNum
-      );
-      const altLabel = `Alt line ${altNumber}: ${altDescriptor}`;
-      proposedAltLines.push({
-        label: altLabel,
-        data: JSON.parse(JSON.stringify(data))
+  applyPrefixTricksToSolveData(data, prefixTricksToSplice, counts);
+
+  const origForcedLead = Boolean(
+    originalSolveSnapshot &&
+    originalSolveSnapshot.inputs &&
+    Array.isArray(originalSolveSnapshot.inputs.curTrick) &&
+    originalSolveSnapshot.inputs.curTrick.length > 0
+  );
+  data.is_forced_lead =
+    origForcedLead || (ctx.trickNum === 1 && proposedCards.length > 0);
+  data.declarer_seat =
+    (originalSolveSnapshot &&
+      originalSolveSnapshot.inputs &&
+      originalSolveSnapshot.inputs.declarerSeat) ||
+    (currentSolveData && currentSolveData.declarer_seat) ||
+    currentDeclarerSeat ||
+    'N';
+
+  const altNumber = proposedAltLines.length + 1;
+  const altDescriptor = formatProposedCardsDescriptor(
+    proposedCards,
+    ctx.trickNum
+  );
+  const altLabel = `Alt line ${altNumber}: ${altDescriptor}`;
+  proposedAltLines.push({
+    label: altLabel,
+    data: JSON.parse(JSON.stringify(data))
+  });
+
+  hasComputedProposedLine = true;
+  activeProposalContext = null;
+  currentSolveData = data;
+  clearTracedHandStateOnly();
+  if (traceHandInput) {
+    traceHandInput.value = '';
+    const maxHand = Math.max(
+      total,
+      Array.isArray(data.all_hands) ? data.all_hands.length : 0
+    );
+    const minIdx = data.actual_hand ? 0 : 1;
+    traceHandInput.placeholder = `${minIdx}..${maxHand}`;
+  }
+  updateProposeLineBarUI();
+  const allEntries = buildSelectableLinesList();
+  const newEntryIdx = Math.max(0, allEntries.length - 1);
+  populateEquivalentLinesControls(data, newEntryIdx);
+
+  setStatus('success', `Computed ${altLabel}!`, timeStr);
+  execTime.textContent = timeStr;
+
+  const propSolveAttrs = {
+    solve_kind: 'proposed_line',
+    backend_mode: backendMode || 'unknown',
+    trump: payload.trump
+  };
+  updateSolveSummaryAndMetrics(data, counts, payload, elapsed, propSolveAttrs, true);
+
+  renderSolveTree();
+  updateViewMode(activeViewMode);
+}
+
+async function handleComputeContinuationClick() {
+  if (!activeProposalContext || activeProposalContext.proposedCards.length === 0) return;
+
+  const ctx = activeProposalContext;
+  const state = reconstructContinuationState(ctx);
+  const payload = buildContinuationPayload(ctx, state);
+  const { proposedCards } = state;
+
+  return runPolledSolveRequest({
+    solveKind: 'proposed_line',
+    payload,
+    runningMessage: `Computing new line from Trick #${ctx.trickNum}...`,
+    extraRequestInfo: {
+      trick_num: ctx.trickNum,
+      proposed_cards: proposedCards.map(
+        c => `${c.seatName}:${c.suit || ''}${c.rankStr || c.rank || ''}`
+      )
+    },
+    onBeforeStart: () => {
+      if (computeNewLineBtn) computeNewLineBtn.disabled = true;
+      solveBtn.disabled = true;
+      emitSentryMetricCount('propose_line_used', 1, {
+        trick_num: ctx.trickNum,
+        cards_count: proposedCards.length
       });
-
-      hasComputedProposedLine = true;
-      activeProposalContext = null;
-      currentSolveData = data;
-      clearTracedHandStateOnly();
-      if (traceHandInput) {
-        traceHandInput.value = '';
-        const maxHand = Math.max(
-          total,
-          Array.isArray(data.all_hands) ? data.all_hands.length : 0
-        );
-        const minIdx = data.actual_hand ? 0 : 1;
-        traceHandInput.placeholder = `${minIdx}..${maxHand}`;
-      }
-      updateProposeLineBarUI();
-      const allEntries = buildSelectableLinesList();
-      const newEntryIdx = Math.max(0, allEntries.length - 1);
-      populateEquivalentLinesControls(data, newEntryIdx);
-
-      setStatus('success', `Computed ${altLabel}!`, timeStr);
-      execTime.textContent = timeStr;
-
-      resultsSummary.classList.remove('hidden');
-      statTricks.textContent =
-        data.tricks_won !== undefined ? data.tricks_won : '-';
-      updateLeadStat(data);
-      updateActualStat(data);
-
-      const successPct = (
-        (counts.success / Math.max(1, counts.total)) * 100
-      ).toFixed(1);
-      if (statSuccess) {
-        statSuccess.textContent = formatBoardRatioText(
-          counts.success,
-          counts.total
-        );
-      }
-      if (statFailure) {
-        statFailure.textContent = formatBoardRatioText(
-          counts.failure,
-          counts.total
-        );
-      }
-
-      const propSolveAttrs = {
-        solve_kind: 'proposed_line',
-        backend_mode: backendMode || 'unknown',
-        trump: payload.trump
-      };
-      emitSentryMetricCount('solve_completed', 1, propSolveAttrs);
-      emitSentryMetricDistribution(
-        'solve_duration_ms',
-        Number(elapsed),
-        'millisecond',
-        propSolveAttrs
-      );
-      emitSentryMetricGauge(
-        'solve_num_iters',
-        payload.num_iters,
-        'none',
-        propSolveAttrs
-      );
-      emitSentryMetricGauge(
-        'solve_success_pct',
-        Number(successPct),
-        'percent',
-        propSolveAttrs
-      );
-
-      renderSolveTree();
-      updateViewMode(activeViewMode);
-    } catch (err) {
-      isSolving = false;
-      clearInterval(statusPollTimer);
-      const elapsedSec = ((performance.now() - startTime) / 1000).toFixed(1);
-      if (solveStoppedByUser || (err && err.name === 'AbortError')) {
-        setStatus('idle', 'Solve stopped by user.', `${elapsedSec} s`);
-        emitSentryMetricCount('solve_stopped', 1, {
-          solve_kind: 'proposed_line',
-          backend_mode: backendMode || 'unknown'
-        });
-      } else {
-        console.error(err);
-        setStatus('error', 'Network or server error: ' + err.message);
-        reportRuntimeErrorToSentry(err, {
-          source: 'solve_network_or_server_error',
-          solve_kind: 'proposed_line',
-          solve_payload: lastSolveRequestInfo ? lastSolveRequestInfo.payload : payload
-        });
-        emitSentryMetricCount('solve_failed', 1, {
-          solve_kind: 'proposed_line',
-          backend_mode: backendMode || 'unknown'
-        });
-      }
-    } finally {
-      isSolving = false;
-      clearInterval(statusPollTimer);
-      activeSolveAbortController = null;
+    },
+    onSuccess: (data, elapsed) => {
+      spliceContinuationSubtree(data, ctx, state, payload, elapsed);
+    },
+    onFinally: () => {
+      if (computeNewLineBtn) computeNewLineBtn.disabled = false;
       solveBtn.disabled = false;
       updateProposeLineBarUI();
     }
   });
+}
+
+if (computeNewLineBtn) {
+  computeNewLineBtn.addEventListener('click', handleComputeContinuationClick);
 }
 
 // `progress`, when a number in [0, 1], shows the estimated fraction of the
