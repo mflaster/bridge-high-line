@@ -2,6 +2,121 @@
 const expandAllBtn = document.getElementById('expandAllBtn');
 const collapseAllBtn = document.getElementById('collapseAllBtn');
 
+const TREE_NODE_WIDTH = 176;
+const TREE_NODE_HEIGHT = 84;
+
+let treeCameraMode = 'fit'; // 'fit' | 'node' | 'manual'
+let lastObservedViewportWidth = 0;
+let lastObservedViewportHeight = 0;
+
+function closeAllNodePopovers(exceptCard = null) {
+  if (!treeHtmlOverlay || typeof treeHtmlOverlay.querySelectorAll !== 'function') return;
+  const openCards = treeHtmlOverlay.querySelectorAll('.tree-node-card.popover-open');
+  openCards.forEach(c => {
+    if (c !== exceptCard) {
+      c.classList.remove('popover-open');
+    }
+  });
+}
+
+function initializeCollapsedDefaults(node, depth = 0) {
+  if (!node) return;
+  if (node._collapsed === undefined) {
+    if (node.collapsed !== undefined) {
+      node._collapsed = node.collapsed;
+    } else {
+      const isContainerRoot = (depth === 0 && (!node.trick || node.trick === '') && node.children && node.children.length > 1);
+      node._collapsed = isContainerRoot ? false : true;
+    }
+  }
+  if (Array.isArray(node.children)) {
+    node.children.forEach(c => initializeCollapsedDefaults(c, depth + 1));
+  }
+}
+
+function chooseBestChildIndex(node) {
+  if (!node || !Array.isArray(node.children) || node.children.length === 0) return -1;
+  if (activeTracedNodeSet) {
+    const tracedIdx = node.children.findIndex(c => activeTracedNodeSet.has(c));
+    if (tracedIdx !== -1) return tracedIdx;
+  }
+  let bestIdx = 0;
+  let bestIsSuccess = !node.children[0].failure;
+  let bestDeals = (node.children[0].success_boards || 0) + (node.children[0].failure_boards || 0) ||
+                  (Array.isArray(node.children[0].boards) ? node.children[0].boards.length : 0);
+  for (let i = 1; i < node.children.length; i++) {
+    const ch = node.children[i];
+    const isSuccess = !ch.failure;
+    const deals = (ch.success_boards || 0) + (ch.failure_boards || 0) ||
+                  (Array.isArray(ch.boards) ? ch.boards.length : 0);
+    if ((isSuccess && !bestIsSuccess) ||
+        (isSuccess === bestIsSuccess && deals > bestDeals)) {
+      bestIdx = i;
+      bestIsSuccess = isSuccess;
+      bestDeals = deals;
+    }
+  }
+  return bestIdx;
+}
+
+function pickRepresentativeLeaf(startNode, expandPath = false) {
+  let leaf = startNode;
+  while (leaf && leaf.children && leaf.children.length > 0) {
+    if (expandPath) {
+      leaf._collapsed = false;
+    }
+    const chosenIdx = chooseBestChildIndex(leaf);
+    if (chosenIdx < 0) break;
+    leaf = leaf.children[chosenIdx];
+  }
+  if (leaf && expandPath) {
+    leaf._collapsed = false;
+  }
+  return leaf;
+}
+
+function fitTreeTopAnchored(rootNode = currentTreeData) {
+  if (!rootNode) return;
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+
+  if (Array.isArray(rootNode._boxes) && rootNode._boxes.length > 0) {
+    for (const b of rootNode._boxes) {
+      if (b.xMin < minX) minX = b.xMin;
+      if (b.xMax > maxX) maxX = b.xMax;
+      if (b.yMin < minY) minY = b.yMin;
+      if (b.yMax > maxY) maxY = b.yMax;
+    }
+  } else if (rootNode._x !== undefined && rootNode._y !== undefined) {
+    minX = rootNode._x;
+    maxX = rootNode._x + TREE_NODE_WIDTH;
+    minY = rootNode._y;
+    maxY = rootNode._y + TREE_NODE_HEIGHT;
+  } else {
+    minX = 0;
+    maxX = TREE_NODE_WIDTH;
+    minY = 0;
+    maxY = TREE_NODE_HEIGHT;
+  }
+
+  const treeWidth = Math.max(TREE_NODE_WIDTH, maxX - minX);
+  const viewportWidth = treeViewport ? (treeViewport.clientWidth || treeViewport.offsetWidth || 800) : 800;
+  const sidePad = 24;
+  const topPad = 20;
+
+  let targetZoom = 1.0;
+  if (viewportWidth > sidePad * 2 && treeWidth > 0) {
+    targetZoom = Math.min(1.0, (viewportWidth - sidePad * 2) / treeWidth);
+  }
+  zoomLevel = Math.max(0.3, Math.min(3.0, targetZoom));
+  panX = (viewportWidth - treeWidth * zoomLevel) / 2 - minX * zoomLevel;
+  panY = topPad - minY * zoomLevel;
+  treeCameraMode = 'fit';
+  updateTransform();
+}
+
 function setAllCollapsed(node, isCollapsed) {
   if (isCollapsed) {
     const isContainerRoot = (node._depth === 0 && (!node.trick || node.trick === '') && node.children && node.children.length > 1);
@@ -83,7 +198,7 @@ function clearTracedHand(rerender = true) {
   clearTracedHandStateOnly();
   if (traceHandInput) traceHandInput.value = '';
   if (rerender && currentTreeData) {
-    expandAndInspectNode(currentTreeData, currentTreeData, null, false);
+    expandAndInspectNode(currentTreeData, currentTreeData, null, false, { isInitialSolve: true });
   } else {
     updateDealSvg();
   }
@@ -191,7 +306,9 @@ function traceHandByNumber(rawInput, switchTab = true) {
   if (switchTab) {
     activateTab('tree');
   }
-  if (treeInspectorPanel) {
+  if (typeof setInspectorCollapsed === 'function') {
+    setInspectorCollapsed(false);
+  } else if (treeInspectorPanel) {
     treeInspectorPanel.classList.remove('collapsed');
   }
 
@@ -228,12 +345,17 @@ if (clearTraceHandBtn) {
   });
 }
 
-function expandAndInspectNode(targetNode, rootNode, clickEvent = null, switchTab = false) {
+function expandAndInspectNode(targetNode, rootNode, clickEvent = null, switchTab = false, options = {}) {
   if (!rootNode || !targetNode) return;
+  const isInitialSolve = Boolean(options && options.isInitialSolve);
   attachParentPointers(rootNode);
 
   if (activeTracedNodeSet && !activeTracedNodeSet.has(targetNode)) {
     clearTracedHandStateOnly();
+  }
+
+  if (isInitialSolve) {
+    initializeCollapsedDefaults(rootNode, 0);
   }
 
   // Build path from rootNode to targetNode using _parent pointers
@@ -244,71 +366,42 @@ function expandAndInspectNode(targetNode, rootNode, clickEvent = null, switchTab
     curr = curr._parent;
   }
 
-  // Expand all nodes along pathToTarget and collapse non-path sibling branches
-  for (let i = 0; i < pathToTarget.length; i++) {
-    const current = pathToTarget[i];
-    current._collapsed = false;
-    if (current.children && current.children.length > 0) {
-      const nextInPath = pathToTarget[i + 1];
-      current.children.forEach(child => {
-        if (child !== nextInPath) {
-          collapseSubtree(child);
-        }
-      });
-    }
+  // Ensure ancestors along pathToTarget are expanded without collapsing sibling branches
+  for (let i = 0; i < pathToTarget.length - 1; i++) {
+    pathToTarget[i]._collapsed = false;
   }
 
-  // Expand down from targetNode to (one) leaf, following the traced branch if active
-  // or the child branch with the highest number of deals (preferring non-failure branches).
-  let leaf = targetNode;
-  while (leaf.children && leaf.children.length > 0) {
-    leaf._collapsed = false;
-    let chosenIdx = -1;
-    if (activeTracedNodeSet) {
-      const tracedIdx = leaf.children.findIndex(c => activeTracedNodeSet.has(c));
-      if (tracedIdx !== -1) {
-        chosenIdx = tracedIdx;
-      }
-    }
-    if (chosenIdx === -1) {
-      let bestIdx = 0;
-      let bestIsSuccess = !leaf.children[0].failure;
-      let bestDeals = (leaf.children[0].success_boards || 0) + (leaf.children[0].failure_boards || 0) ||
-                      (Array.isArray(leaf.children[0].boards) ? leaf.children[0].boards.length : 0);
-      for (let i = 1; i < leaf.children.length; i++) {
-        const ch = leaf.children[i];
-        const isSuccess = !ch.failure;
-        const deals = (ch.success_boards || 0) + (ch.failure_boards || 0) ||
-                      (Array.isArray(ch.boards) ? ch.boards.length : 0);
-        if ((isSuccess && !bestIsSuccess) ||
-            (isSuccess === bestIsSuccess && deals > bestDeals)) {
-          bestIdx = i;
-          bestIsSuccess = isSuccess;
-          bestDeals = deals;
-        }
-      }
-      chosenIdx = bestIdx;
-    }
-    const chosenChild = leaf.children[chosenIdx];
-    for (let i = 0; i < leaf.children.length; i++) {
-      if (i !== chosenIdx) {
-        collapseSubtree(leaf.children[i]);
-      }
-    }
-    leaf = chosenChild;
-  }
-  leaf._collapsed = false;
+  // Pick representative leaf for the inspector; only auto-expand path on initial solve
+  const leaf = pickRepresentativeLeaf(targetNode, isInitialSolve);
 
   currentCenteredNode = targetNode;
 
+  const compactViewport = (typeof isCompactInspectorViewport === 'function')
+    ? isCompactInspectorViewport()
+    : false;
+  const shouldOpenInspector = !(isInitialSolve && compactViewport);
+
+  // Update inspector visibility before measuring viewport dimensions so camera framing has fresh clientWidth
+  if (typeof setInspectorCollapsed === 'function') {
+    setInspectorCollapsed(!shouldOpenInspector);
+  } else if (treeInspectorPanel) {
+    treeInspectorPanel.classList.toggle('collapsed', !shouldOpenInspector);
+  }
+
   // Re-render decision tree layout
-  renderDecisionTree(rootNode);
+  renderDecisionTree(rootNode, false);
 
-  // Center targetNode under mouse (or in viewport if no mouse click inside treeViewport)
-  centerNodeInTree(targetNode, clickEvent, switchTab);
+  // Show line inspector for the reached leaf (without auto-opening #proposeLineBar on initial solve)
+  showNodeInspector(leaf, targetNode, {
+    autoSelectTrick: !isInitialSolve,
+    openInspector: shouldOpenInspector
+  });
 
-  // Show line inspector for the reached leaf and select the clicked node's trick if applicable
-  showNodeInspector(leaf, targetNode);
+  if (isInitialSolve) {
+    fitTreeTopAnchored(rootNode);
+  } else {
+    centerNodeInTree(targetNode, clickEvent, switchTab);
+  }
 }
 
 function centerNodeInTree(node, clickEvent = null, switchTab = false) {
@@ -331,17 +424,15 @@ function centerNodeInTree(node, clickEvent = null, switchTab = false) {
 
   const root = currentTreeData || getRoot(node);
   if (needRerender || node._x === undefined || node._y === undefined) {
-    if (root) renderDecisionTree(root);
+    if (root) renderDecisionTree(root, false);
   } else {
     updateCenteredNodeHighlight();
   }
 
   if (node._x === undefined || node._y === undefined) return;
 
-  const nodeWidth = 164;
-  const nodeHeight = 78;
-  const nodeCenterX = node._x + nodeWidth / 2;
-  const nodeCenterY = node._y + nodeHeight / 2;
+  const nodeCenterX = node._x + TREE_NODE_WIDTH / 2;
+  const nodeCenterY = node._y + TREE_NODE_HEIGHT / 2;
 
   const viewportWidth = treeViewport ? (treeViewport.clientWidth || treeViewport.offsetWidth || 800) : 800;
   const viewportHeight = treeViewport ? (treeViewport.clientHeight || treeViewport.offsetHeight || 600) : 600;
@@ -350,6 +441,16 @@ function centerNodeInTree(node, clickEvent = null, switchTab = false) {
   let targetY = viewportHeight / 2;
 
   if (clickEvent && treeViewport && typeof clickEvent.clientX === 'number' && typeof clickEvent.clientY === 'number') {
+    const nodeLeft = panX + node._x * zoomLevel;
+    const nodeTop = panY + node._y * zoomLevel;
+    const nodeRight = nodeLeft + TREE_NODE_WIDTH * zoomLevel;
+    const nodeBottom = nodeTop + TREE_NODE_HEIGHT * zoomLevel;
+    const margin = 8;
+    if (nodeLeft >= margin && nodeRight <= viewportWidth - margin &&
+        nodeTop >= margin && nodeBottom <= viewportHeight - margin) {
+      updateCenteredNodeHighlight();
+      return;
+    }
     const rect = treeViewport.getBoundingClientRect();
     if (rect &&
         clickEvent.clientX >= rect.left && clickEvent.clientX <= rect.right &&
@@ -361,6 +462,7 @@ function centerNodeInTree(node, clickEvent = null, switchTab = false) {
 
   panX = targetX - (nodeCenterX * zoomLevel);
   panY = targetY - (nodeCenterY * zoomLevel);
+  treeCameraMode = 'node';
 
   updateTransform();
 }
@@ -374,9 +476,17 @@ function getRoot(node) {
 }
 
 function updateCenteredNodeHighlight() {
-  const allCards = treeRootGroup ? treeRootGroup.querySelectorAll('.node-card') : [];
-  allCards.forEach(c => c.classList.remove('centered-node'));
-  if (currentCenteredNode && currentCenteredNode._svgRect) {
+  if (treeHtmlOverlay && typeof treeHtmlOverlay.querySelectorAll === 'function') {
+    const htmlCards = treeHtmlOverlay.querySelectorAll('.node-card');
+    htmlCards.forEach(c => c.classList.remove('centered-node'));
+  }
+  if (treeRootGroup && typeof treeRootGroup.querySelectorAll === 'function') {
+    const svgCards = treeRootGroup.querySelectorAll('.node-card');
+    svgCards.forEach(c => c.classList.remove('centered-node'));
+  }
+  if (currentCenteredNode && currentCenteredNode._cardEl) {
+    currentCenteredNode._cardEl.classList.add('centered-node');
+  } else if (currentCenteredNode && currentCenteredNode._svgRect) {
     currentCenteredNode._svgRect.classList.add('centered-node');
   }
 }
@@ -415,32 +525,23 @@ let mouseDragStartY = 0;
 let hasMouseDragged = false;
 let mouseDragResetTimeout = null;
 
-// Decision Tree SVG Rendering
+// Decision Tree Rendering (SVG Bezier links + HTML cards & edge pills overlay)
 function renderDecisionTree(rootNode, resetView = false) {
-  treeRootGroup.innerHTML = '';
-  if (resetView) {
-    panX = 40;
-    panY = 40;
-    zoomLevel = 1.0;
+  if (treeRootGroup) {
+    treeRootGroup.innerHTML = '';
+  }
+  if (treeHtmlOverlay) {
+    treeHtmlOverlay.innerHTML = '';
   }
   updateTransform();
 
-  const treeDefs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
-  treeRootGroup.appendChild(treeDefs);
-  let failGradCounter = 0;
+  let popoverCounter = 0;
 
-  function attachParentPointers(node, parent = null) {
-    if (!node) return;
-    node._parent = parent;
-    if (node.children && node.children.length > 0) {
-      node.children.forEach(c => attachParentPointers(c, node));
-    }
-  }
   attachParentPointers(rootNode);
 
   // Calculate layout coordinates recursively using vertical contour packing
-  const nodeWidth = 164;
-  const nodeHeight = 78;
+  const nodeWidth = TREE_NODE_WIDTH;
+  const nodeHeight = TREE_NODE_HEIGHT;
   const siblingGap = 20;
   const verticalPad = 16;
 
@@ -453,7 +554,7 @@ function renderDecisionTree(rootNode, resetView = false) {
     if (typeof formatCardTokensForFrontend === 'function') {
       condText = formatCardTokensForFrontend(condText);
     }
-    return Math.max(54, condText.length * 7 + 12);
+    return Math.max(58, condText.length * 7 + 20);
   }
 
   function shiftSubtree(node, dx) {
@@ -493,7 +594,7 @@ function renderDecisionTree(rootNode, resetView = false) {
       return;
     }
 
-    const gap = (node.children.length === 1) ? 31 : 62;
+    const gap = (node.children.length === 1) ? 34 : 66;
     const nextY = y + nodeHeight + gap;
     node.children.forEach(child => layoutNode(child, depth + 1, nextY));
 
@@ -542,8 +643,8 @@ function renderDecisionTree(rootNode, resetView = false) {
         const endX = child._x + nodeWidth / 2;
         const midX = (startX + endX) / 2;
         combinedBoxes.push({
-          yMin: midY - 9,
-          yMax: midY + 9,
+          yMin: midY - 12,
+          yMax: midY + 12,
           xMin: midX - lw / 2,
           xMax: midX + lw / 2
         });
@@ -570,7 +671,7 @@ function renderDecisionTree(rootNode, resetView = false) {
     }
   }
 
-  // Pass 1: Draw Links & Edge Badges
+  // Pass 1: Draw Bezier SVG Links & HTML Edge Condition Pills
   function drawLinks(node) {
     if (node.children && node.children.length > 0 && !node._collapsed) {
       node.children.forEach(child => {
@@ -585,6 +686,7 @@ function renderDecisionTree(rootNode, resetView = false) {
             return;
           }
           e.stopPropagation();
+          closeAllNodePopovers();
           expandAndInspectNode(child, rootNode, e);
         };
 
@@ -608,7 +710,9 @@ function renderDecisionTree(rootNode, resetView = false) {
         );
         path.style.cursor = 'pointer';
         path.addEventListener('click', handleEdgeClick);
-        treeRootGroup.appendChild(path);
+        if (treeRootGroup) {
+          treeRootGroup.appendChild(path);
+        }
 
         const hitTarget = document.createElementNS('http://www.w3.org/2000/svg', 'path');
         hitTarget.setAttribute('d', d);
@@ -621,15 +725,12 @@ function renderDecisionTree(rootNode, resetView = false) {
         hitTarget.addEventListener('click', handleEdgeClick);
         hitTarget.addEventListener('mouseenter', () => path.classList.add('tree-link-hovered'));
         hitTarget.addEventListener('mouseleave', () => path.classList.remove('tree-link-hovered'));
-        treeRootGroup.appendChild(hitTarget);
+        if (treeRootGroup) {
+          treeRootGroup.appendChild(hitTarget);
+        }
 
-        if (child.condition) {
+        if (child.condition && treeHtmlOverlay) {
           const midX = (startX + endX) / 2;
-          const labelGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-          labelGroup.setAttribute('class', 'tree-edge-label-group');
-          labelGroup.style.cursor = 'pointer';
-          labelGroup.addEventListener('click', handleEdgeClick);
-
           let condText = child.condition;
           if (condText.startsWith('after ')) {
             condText = condText.substring(6);
@@ -637,33 +738,22 @@ function renderDecisionTree(rootNode, resetView = false) {
           if (typeof formatCardTokensForFrontend === 'function') {
             condText = formatCardTokensForFrontend(condText);
           }
-          const labelWidth = Math.max(54, condText.length * 7 + 12);
-          const labelHeight = 18;
 
-          const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-          rect.setAttribute('x', midX - labelWidth / 2);
-          rect.setAttribute('y', midY - labelHeight / 2);
-          rect.setAttribute('width', labelWidth);
-          rect.setAttribute('height', labelHeight);
-          rect.setAttribute('rx', '4');
-          let bgClass = child.failure ? 'tree-edge-label-bg tree-edge-label-bg-failure' : 'tree-edge-label-bg';
-          let txtClass = child.failure ? 'tree-edge-label tree-edge-label-failure' : 'tree-edge-label';
-          if (isTracedEdge) {
-            bgClass += ' tree-edge-label-bg-traced';
-            txtClass += ' tree-edge-label-traced';
-          }
-          rect.setAttribute('class', bgClass);
-
-          const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-          text.setAttribute('x', midX);
-          text.setAttribute('y', midY + 4);
-          text.setAttribute('text-anchor', 'middle');
-          text.setAttribute('class', txtClass);
-          text.textContent = condText;
-
-          labelGroup.appendChild(rect);
-          labelGroup.appendChild(text);
-          treeRootGroup.appendChild(labelGroup);
+          const pillBtn = document.createElement('button');
+          pillBtn.type = 'button';
+          let pillClass = 'tree-edge-pill';
+          if (child.failure) pillClass += ' tree-edge-pill-failure';
+          if (isTracedEdge) pillClass += ' tree-edge-pill-traced';
+          pillBtn.className = pillClass;
+          pillBtn.style.left = `${midX}px`;
+          pillBtn.style.top = `${midY}px`;
+          pillBtn.textContent = condText;
+          pillBtn.title = `Inspect branch: ${condText}`;
+          pillBtn.setAttribute('aria-label', `Inspect branch condition: ${condText}`);
+          pillBtn.addEventListener('click', handleEdgeClick);
+          pillBtn.addEventListener('mouseenter', () => path.classList.add('tree-link-hovered'));
+          pillBtn.addEventListener('mouseleave', () => path.classList.remove('tree-link-hovered'));
+          treeHtmlOverlay.appendChild(pillBtn);
         }
 
         drawLinks(child);
@@ -671,91 +761,66 @@ function renderDecisionTree(rootNode, resetView = false) {
     }
   }
 
-  // Pass 2: Draw Node Cards
+  // Pass 2: Render HTML Node Cards in #treeHtmlOverlay
   function drawNodes(node) {
-    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    g.setAttribute('transform', `translate(${node._x}, ${node._y})`);
-    g.style.cursor = 'pointer';
+    if (!treeHtmlOverlay) return;
 
-    const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-    rect.setAttribute('width', nodeWidth);
-    rect.setAttribute('height', nodeHeight);
-
-    let cardClass = 'node-action';
-    if (node.type === 'condition') cardClass = 'node-condition';
+    const hasChildren = Boolean(node.children && node.children.length > 0);
+    const cardEl = document.createElement('div');
+    let cardClass = 'tree-node-card node-card node-action';
+    if (node.type === 'condition') cardClass = 'tree-node-card node-card node-condition';
     if (node.type === 'outcome') {
-      cardClass = node.failure ? 'node-outcome-failure' : 'node-outcome';
+      cardClass = node.failure
+        ? 'tree-node-card node-card node-outcome-failure'
+        : 'tree-node-card node-card node-outcome';
     }
     if (activeTracedNodeSet && activeTracedNodeSet.has(node)) {
       cardClass += ' traced-branch-node';
     }
-    if (node === currentCenteredNode) cardClass += ' centered-node';
-    rect.setAttribute('class', `node-card ${cardClass}`);
-
-    const { dealFrac, failFrac } = getNodeFillProportions(node);
-    const greyColor = '#1e293b';
-    const successColor = '#064e3b';
-    const failColor = '#450a0a';
-    if (dealFrac <= 0) {
-      rect.style.fill = greyColor;
-    } else if (dealFrac >= 1 && failFrac <= 0) {
-      rect.style.fill = successColor;
-    } else if (dealFrac >= 1 && failFrac >= 1) {
-      rect.style.fill = failColor;
-    } else {
-      const patId = `node-fill-pat-${failGradCounter++}`;
-      const pat = document.createElementNS('http://www.w3.org/2000/svg', 'pattern');
-      pat.setAttribute('id', patId);
-      pat.setAttribute('patternUnits', 'objectBoundingBox');
-      pat.setAttribute('width', '1');
-      pat.setAttribute('height', '1');
-
-      const bgRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-      bgRect.setAttribute('x', '0');
-      bgRect.setAttribute('y', '0');
-      bgRect.setAttribute('width', nodeWidth);
-      bgRect.setAttribute('height', nodeHeight);
-      bgRect.setAttribute('fill', greyColor);
-      pat.appendChild(bgRect);
-
-      const activeHeight = dealFrac * nodeHeight;
-      const activeY = nodeHeight - activeHeight;
-      const successWidth = (1 - failFrac) * nodeWidth;
-      const failWidth = nodeWidth - successWidth;
-
-      if (successWidth > 0) {
-        const winRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-        winRect.setAttribute('x', '0');
-        winRect.setAttribute('y', activeY.toFixed(2));
-        winRect.setAttribute('width', successWidth.toFixed(2));
-        winRect.setAttribute('height', activeHeight.toFixed(2));
-        winRect.setAttribute('fill', successColor);
-        pat.appendChild(winRect);
-      }
-
-      if (failWidth > 0) {
-        const loseRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-        loseRect.setAttribute('x', successWidth.toFixed(2));
-        loseRect.setAttribute('y', activeY.toFixed(2));
-        loseRect.setAttribute('width', failWidth.toFixed(2));
-        loseRect.setAttribute('height', activeHeight.toFixed(2));
-        loseRect.setAttribute('fill', failColor);
-        pat.appendChild(loseRect);
-      }
-
-      treeDefs.appendChild(pat);
-      rect.style.fill = `url(#${patId})`;
+    if (node === currentCenteredNode) {
+      cardClass += ' centered-node';
     }
+    if (hasChildren) {
+      cardClass += ' has-toggle-btn';
+    }
+    if (node._depth === 0) {
+      cardClass += ' popover-below';
+    }
+    cardEl.className = cardClass;
+    cardEl.style.left = `${node._x}px`;
+    cardEl.style.top = `${node._y}px`;
+    cardEl.style.width = `${nodeWidth}px`;
+    cardEl.style.height = `${nodeHeight}px`;
 
-    node._svgRect = rect;
+    // Proportional deal/failure fill layer
+    const { dealFrac, failFrac } = getNodeFillProportions(node);
+    const fillLayer = document.createElement('div');
+    fillLayer.className = 'node-card-fill-layer';
+    fillLayer.setAttribute('aria-hidden', 'true');
+    if (dealFrac > 0) {
+      const activeFill = document.createElement('div');
+      activeFill.className = 'node-card-fill-active';
+      activeFill.style.height = `${(dealFrac * 100).toFixed(2)}%`;
 
-    g.appendChild(rect);
+      const winPct = Math.max(0, (1 - failFrac) * 100);
+      const failPct = Math.max(0, failFrac * 100);
+      if (winPct > 0) {
+        const winEl = document.createElement('div');
+        winEl.className = 'node-card-fill-win';
+        winEl.style.width = `${winPct.toFixed(2)}%`;
+        activeFill.appendChild(winEl);
+      }
+      if (failPct > 0) {
+        const failEl = document.createElement('div');
+        failEl.className = 'node-card-fill-fail';
+        failEl.style.width = `${failPct.toFixed(2)}%`;
+        activeFill.appendChild(failEl);
+      }
+      fillLayer.appendChild(activeFill);
+    }
+    cardEl.appendChild(fillLayer);
 
-    // Title Text
-    const title = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-    title.setAttribute('x', '8');
-    title.setAttribute('y', '22');
-    title.setAttribute('class', 'node-text-title');
+    // Format title and details
     let rawTitle = node.label || node.trick || 'Node';
     if (rawTitle.startsWith('after ')) {
       rawTitle = rawTitle.substring(6);
@@ -763,58 +828,118 @@ function renderDecisionTree(rootNode, resetView = false) {
     if (typeof formatCardTokensForFrontend === 'function') {
       rawTitle = formatCardTokensForFrontend(rawTitle);
     }
-    title.textContent = truncateText(rawTitle, 28);
-    g.appendChild(title);
-
-    // Detail Text (Line 2 and optional Line 3)
-    const detail = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-    detail.setAttribute('x', '8');
-    detail.setAttribute('y', '42');
-    detail.setAttribute('class', 'node-text-detail');
     const { primary: detailText, secondary: failLineText } = formatNodeCardDealLines(node);
-    detail.textContent = detailText;
-    g.appendChild(detail);
 
-    // 3rd Line: N/S Won on outcome nodes, or Fails count on non-outcome nodes
-    if (node.type === 'outcome' && node.ns_tricks !== undefined) {
-      const highlight = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-      highlight.setAttribute('x', '8');
-      highlight.setAttribute('y', '62');
-      highlight.setAttribute('class', 'node-text-highlight');
-      if (node.failure) {
-        highlight.setAttribute('fill', '#fca5a5');
-      }
-      highlight.textContent = `N/S Won: ${node.ns_tricks}`;
-      g.appendChild(highlight);
-    } else if (failLineText) {
-      const failDetail = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-      failDetail.setAttribute('x', '8');
-      failDetail.setAttribute('y', '62');
-      failDetail.setAttribute('class', 'node-text-detail');
-      failDetail.textContent = failLineText;
-      g.appendChild(failDetail);
+    // Primary inspection button
+    const cardBtn = document.createElement('button');
+    cardBtn.type = 'button';
+    cardBtn.className = 'node-card-btn';
+
+    const titleEl = document.createElement('span');
+    titleEl.className = 'node-card-title';
+    titleEl.textContent = rawTitle;
+    cardBtn.appendChild(titleEl);
+
+    if (detailText) {
+      const detailEl = document.createElement('span');
+      detailEl.className = 'node-card-detail';
+      detailEl.textContent = detailText;
+      cardBtn.appendChild(detailEl);
     }
 
+    if (node.type === 'outcome' && node.ns_tricks !== undefined) {
+      const highlightEl = document.createElement('span');
+      highlightEl.className = 'node-card-highlight';
+      highlightEl.textContent = `N/S Won: ${node.ns_tricks}`;
+      cardBtn.appendChild(highlightEl);
+    } else if (failLineText) {
+      const failDetailEl = document.createElement('span');
+      failDetailEl.className = 'node-card-detail';
+      failDetailEl.textContent = failLineText;
+      cardBtn.appendChild(failDetailEl);
+    }
 
-    // Event Listeners for Interactivity
-    g.addEventListener('click', (e) => {
+    // Accessible overflow popover for longer labels (hover, focus, and tap)
+    const needsPopover = rawTitle.length > 22;
+    if (needsPopover) {
+      const popoverId = `tree-node-popover-${popoverCounter++}`;
+      const popoverEl = document.createElement('div');
+      popoverEl.id = popoverId;
+      popoverEl.className = 'node-label-popover';
+      popoverEl.setAttribute('role', 'tooltip');
+      popoverEl.textContent = rawTitle;
+      cardBtn.setAttribute('aria-describedby', popoverId);
+      cardEl.appendChild(popoverEl);
+    }
+
+    cardBtn.addEventListener('click', (e) => {
       if (hasMouseDragged) {
         e.stopPropagation();
         return;
       }
       e.stopPropagation();
+      if (needsPopover) {
+        const willOpen = !cardEl.classList.contains('popover-open');
+        closeAllNodePopovers(cardEl);
+        cardEl.classList.toggle('popover-open', willOpen);
+      } else {
+        closeAllNodePopovers();
+      }
       expandAndInspectNode(node, rootNode, e);
     });
 
-    treeRootGroup.appendChild(g);
+    cardEl.appendChild(cardBtn);
 
-    if (node.children && node.children.length > 0 && !node._collapsed) {
+    // 28px Expand / Collapse toggle button for non-leaf nodes
+    let toggleBtn = null;
+    if (hasChildren) {
+      toggleBtn = document.createElement('button');
+      toggleBtn.type = 'button';
+      toggleBtn.className = 'node-toggle-btn';
+      toggleBtn.setAttribute('aria-expanded', String(!node._collapsed));
+      toggleBtn.setAttribute(
+        'aria-label',
+        `${node._collapsed ? 'Expand' : 'Collapse'} branch: ${rawTitle}`
+      );
+      toggleBtn.title = node._collapsed ? 'Expand branch' : 'Collapse branch';
+      toggleBtn.textContent = node._collapsed ? '+' : '−';
+
+      toggleBtn.addEventListener('mousedown', (e) => e.stopPropagation());
+      toggleBtn.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+      toggleBtn.addEventListener('click', (e) => {
+        if (hasMouseDragged) {
+          e.stopPropagation();
+          return;
+        }
+        e.stopPropagation();
+        closeAllNodePopovers();
+        node._collapsed = !node._collapsed;
+        renderDecisionTree(rootNode, false);
+        if (node._toggleBtn && typeof node._toggleBtn.focus === 'function') {
+          node._toggleBtn.focus();
+        }
+      });
+
+      cardEl.appendChild(toggleBtn);
+    }
+
+    node._cardEl = cardEl;
+    node._cardBtn = cardBtn;
+    node._toggleBtn = toggleBtn;
+
+    treeHtmlOverlay.appendChild(cardEl);
+
+    if (hasChildren && !node._collapsed) {
       node.children.forEach(child => drawNodes(child));
     }
   }
 
   drawLinks(rootNode);
   drawNodes(rootNode);
+
+  if (resetView) {
+    fitTreeTopAnchored(rootNode);
+  }
 }
 
 function truncateText(str, maxLen) {
@@ -1190,9 +1315,15 @@ function createConditionBannerEl(condItem) {
   return bannerEl;
 }
 
-function showNodeInspector(node, clickedNode = null) {
-  if (treeInspectorPanel) {
-    treeInspectorPanel.classList.remove('collapsed');
+function showNodeInspector(node, clickedNode = null, options = {}) {
+  const autoSelectTrick = options.autoSelectTrick !== undefined ? Boolean(options.autoSelectTrick) : true;
+  const openInspector = options.openInspector !== undefined ? Boolean(options.openInspector) : true;
+  if (openInspector) {
+    if (typeof setInspectorCollapsed === 'function') {
+      setInspectorCollapsed(false);
+    } else if (treeInspectorPanel) {
+      treeInspectorPanel.classList.remove('collapsed');
+    }
   }
   if (!inspectorContent) return;
 
@@ -1297,6 +1428,7 @@ function showNodeInspector(node, clickedNode = null) {
       if (rowElements) {
         rowElements.forEach(el => {
           el.classList.remove('trick-row-selected', 'trick-row-past');
+          el.setAttribute('aria-pressed', 'false');
         });
       }
       updateDealSvg();
@@ -1566,6 +1698,7 @@ function showNodeInspector(node, clickedNode = null) {
       rowElements.forEach((el, idx) => {
         el.classList.toggle('trick-row-selected', idx === selectedIdx);
         el.classList.toggle('trick-row-past', idx < selectedIdx);
+        el.setAttribute('aria-pressed', String(idx === selectedIdx));
       });
     }
     applyProposalStateToSvg();
@@ -1656,10 +1789,17 @@ function showNodeInspector(node, clickedNode = null) {
 
       const rowEl = document.createElement('div');
       rowEl.className = 'trick-row';
+      rowEl.setAttribute('tabindex', '0');
+      rowEl.setAttribute('role', 'button');
+      rowEl.setAttribute('aria-pressed', 'false');
+      rowEl.setAttribute(
+        'aria-label',
+        `Trick ${tr.trickNum}: ${tr.cards.map(c => `${c.seatName} ${c.displayStr}`).join(', ')}`
+      );
       rowEl.title = `Click to highlight Trick ${tr.trickNum} cards on deal diagram`;
       rowElements.push(rowEl);
 
-      rowEl.addEventListener('click', () => {
+      const activateTrickRow = () => {
         if (selectedTrickIdx === rowIdx) {
           selectedTrickIdx = null;
           selectTrickInInspector(null, rowElements);
@@ -1669,6 +1809,20 @@ function showNodeInspector(node, clickedNode = null) {
           if (tr.node) {
             centerNodeInTree(tr.node);
           }
+        }
+      };
+
+      rowEl.addEventListener('click', activateTrickRow);
+      rowEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          activateTrickRow();
+        } else if (e.key === 'ArrowDown' && rowIdx + 1 < rowElements.length) {
+          e.preventDefault();
+          rowElements[rowIdx + 1].focus();
+        } else if (e.key === 'ArrowUp' && rowIdx > 0) {
+          e.preventDefault();
+          rowElements[rowIdx - 1].focus();
         }
       });
 
@@ -1745,7 +1899,7 @@ function showNodeInspector(node, clickedNode = null) {
 
     trickSection.appendChild(listContainer);
 
-    if (clickedNode) {
+    if (autoSelectTrick && clickedNode) {
       let clickedRowIdx = trickRows.findIndex(tr => tr.node === clickedNode);
       let isExactTrickNode = (clickedRowIdx !== -1);
       if (clickedRowIdx === -1) {
@@ -1902,7 +2056,12 @@ function extractTrickString(node) {
 
 // Pan & Zoom Implementation
 function updateTransform() {
-  treeRootGroup.setAttribute('transform', `translate(${panX}, ${panY}) scale(${zoomLevel})`);
+  if (treeRootGroup) {
+    treeRootGroup.setAttribute('transform', `translate(${panX}, ${panY}) scale(${zoomLevel})`);
+  }
+  if (treeHtmlOverlay) {
+    treeHtmlOverlay.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomLevel})`;
+  }
 }
 
 function zoomAroundPoint(targetZoom, focalX, focalY) {
@@ -1912,8 +2071,60 @@ function zoomAroundPoint(targetZoom, focalX, focalY) {
   zoomLevel = newZoom;
   panX = focalX - worldX * newZoom;
   panY = focalY - worldY * newZoom;
+  treeCameraMode = 'manual';
   updateTransform();
 }
+
+if (typeof ResizeObserver === 'function' && treeViewport) {
+  const treeViewportResizeObserver = new ResizeObserver((entries) => {
+    const entry = entries && entries[0];
+    const newW = entry && entry.contentRect
+      ? entry.contentRect.width
+      : (treeViewport.clientWidth || 0);
+    const newH = entry && entry.contentRect
+      ? entry.contentRect.height
+      : (treeViewport.clientHeight || 0);
+    if (newW <= 0 || newH <= 0) return;
+
+    const prevW = lastObservedViewportWidth;
+    const prevH = lastObservedViewportHeight;
+    lastObservedViewportWidth = newW;
+    lastObservedViewportHeight = newH;
+
+    if (!currentTreeData) return;
+    if (prevW === 0 || prevH === 0) {
+      if (treeCameraMode === 'fit') {
+        fitTreeTopAnchored(currentTreeData);
+      }
+      return;
+    }
+    if (Math.abs(newW - prevW) < 1 && Math.abs(newH - prevH) < 1) return;
+
+    if (treeCameraMode === 'fit') {
+      fitTreeTopAnchored(currentTreeData);
+    } else if (treeCameraMode === 'node' && currentCenteredNode && currentCenteredNode._x !== undefined) {
+      const nodeCenterX = currentCenteredNode._x + TREE_NODE_WIDTH / 2;
+      panX = (newW / 2) - (nodeCenterX * zoomLevel);
+      updateTransform();
+    } else {
+      panX += (newW - prevW) / 2;
+      updateTransform();
+    }
+  });
+  treeViewportResizeObserver.observe(treeViewport);
+}
+
+treeViewport.addEventListener('click', () => {
+  if (!hasMouseDragged) {
+    closeAllNodePopovers();
+  }
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    closeAllNodePopovers();
+  }
+});
 
 treeViewport.addEventListener('mousedown', (e) => {
   clearTimeout(mouseDragResetTimeout);
@@ -1929,6 +2140,7 @@ window.addEventListener('mousemove', (e) => {
   if (!isDragging) return;
   if (Math.hypot(e.clientX - mouseDragStartX, e.clientY - mouseDragStartY) > 4) {
     hasMouseDragged = true;
+    treeCameraMode = 'manual';
   }
   panX = e.clientX - startX;
   panY = e.clientY - startY;
@@ -2001,6 +2213,7 @@ treeViewport.addEventListener('touchmove', (e) => {
     if (Math.hypot(dx, dy) > 4) {
       e.preventDefault();
       hasMouseDragged = true;
+      treeCameraMode = 'manual';
       panX = touchStartPanX + dx;
       panY = touchStartPanY + dy;
       updateTransform();
@@ -2008,6 +2221,7 @@ treeViewport.addEventListener('touchmove', (e) => {
   } else if (e.touches.length === 2 && pinchStartDist > 0) {
     e.preventDefault();
     hasMouseDragged = true;
+    treeCameraMode = 'manual';
     const rect = treeViewport.getBoundingClientRect();
     const dx = e.touches[0].clientX - e.touches[1].clientX;
     const dy = e.touches[0].clientY - e.touches[1].clientY;
@@ -2067,5 +2281,15 @@ zoomOutBtn.addEventListener('click', () => {
   const rect = treeViewport.getBoundingClientRect();
   zoomAroundPoint(zoomLevel / 1.2, rect.width / 2, rect.height / 2);
 });
-resetZoomBtn.addEventListener('click', () => { zoomLevel = 1.0; panX = 40; panY = 40; updateTransform(); });
+resetZoomBtn.addEventListener('click', () => {
+  if (currentTreeData) {
+    fitTreeTopAnchored(currentTreeData);
+  } else {
+    zoomLevel = 1.0;
+    panX = 40;
+    panY = 20;
+    treeCameraMode = 'fit';
+    updateTransform();
+  }
+});
 

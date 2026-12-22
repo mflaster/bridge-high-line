@@ -228,6 +228,7 @@ const summaryModeSub = document.getElementById('summaryModeSub');
 
 const treeSvg = document.getElementById('treeSvg');
 const treeRootGroup = document.getElementById('treeRootGroup');
+const treeHtmlOverlay = document.getElementById('treeHtmlOverlay');
 const treeViewport = document.getElementById('treeViewport');
 
 const zoomInBtn = document.getElementById('zoomInBtn');
@@ -236,6 +237,7 @@ const resetZoomBtn = document.getElementById('resetZoomBtn');
 const toggleInspectorBtn = document.getElementById('toggleInspectorBtn');
 const closeInspectorBtn = document.getElementById('closeInspectorBtn');
 const treeInspectorPanel = document.getElementById('treeInspectorPanel');
+const treeInspectorBackdrop = document.getElementById('treeInspectorBackdrop');
 const inspectorContent = document.getElementById('inspectorContent');
 const traceHandInput = document.getElementById('traceHandInput');
 const traceHandBtn = document.getElementById('traceHandBtn');
@@ -311,18 +313,65 @@ if (tabCompareLinesBtn) {
   tabCompareLinesBtn.addEventListener('click', () => activateTab('compare_lines'));
 }
 
+function isCompactInspectorViewport() {
+  return typeof window !== 'undefined' &&
+    typeof window.innerWidth === 'number' &&
+    window.innerWidth <= 1024;
+}
+
+function syncInspectorDrawerState() {
+  if (!treeInspectorPanel) return;
+  const isCollapsed = treeInspectorPanel.classList.contains('collapsed');
+  if (toggleInspectorBtn) {
+    toggleInspectorBtn.setAttribute('aria-expanded', String(!isCollapsed));
+  }
+  if (treeInspectorBackdrop) {
+    const showBackdrop = !isCollapsed && isCompactInspectorViewport();
+    treeInspectorBackdrop.classList.toggle('hidden', !showBackdrop);
+  }
+}
+
+function setInspectorCollapsed(collapsed) {
+  if (!treeInspectorPanel) return;
+  treeInspectorPanel.classList.toggle('collapsed', Boolean(collapsed));
+  syncInspectorDrawerState();
+}
+
 // Inspector Side Panel Toggle Listeners
 if (toggleInspectorBtn && treeInspectorPanel) {
   toggleInspectorBtn.addEventListener('click', () => {
-    treeInspectorPanel.classList.toggle('collapsed');
+    setInspectorCollapsed(!treeInspectorPanel.classList.contains('collapsed'));
   });
 }
 
 if (closeInspectorBtn && treeInspectorPanel) {
   closeInspectorBtn.addEventListener('click', () => {
-    treeInspectorPanel.classList.add('collapsed');
+    setInspectorCollapsed(true);
   });
 }
+
+if (treeInspectorBackdrop && treeInspectorPanel) {
+  treeInspectorBackdrop.addEventListener('click', () => {
+    setInspectorCollapsed(true);
+  });
+}
+
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('resize', syncInspectorDrawerState);
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' &&
+        treeInspectorPanel &&
+        !treeInspectorPanel.classList.contains('collapsed') &&
+        isCompactInspectorViewport()) {
+      setInspectorCollapsed(true);
+    }
+  });
+}
+
+if (isCompactInspectorViewport() && treeInspectorPanel) {
+  treeInspectorPanel.classList.add('collapsed');
+}
+syncInspectorDrawerState();
 
 // Vertical Panel Resizer (Deal Configuration vs Decision Tree Panel)
 const gridContainer = document.getElementById('gridContainer') || document.querySelector('.grid-container');
@@ -457,7 +506,13 @@ function renderSolveTree() {
   if (currentSolveData && currentSolveData.tree &&
       Object.keys(currentSolveData.tree).length > 0) {
     currentTreeData = currentSolveData.tree;
-    expandAndInspectNode(currentSolveData.tree, currentSolveData.tree, null, false);
+    expandAndInspectNode(
+      currentSolveData.tree,
+      currentSolveData.tree,
+      null,
+      false,
+      { isInitialSolve: true }
+    );
   } else if (currentSolveData) {
     currentTreeData = null;
     currentCenteredNode = null;
@@ -467,6 +522,9 @@ function renderSolveTree() {
     if (treeRootGroup) {
       treeRootGroup.innerHTML =
         `<text x="50%" y="50%" text-anchor="middle" fill="#f87171">No decision tree generated.</text>`;
+    }
+    if (treeHtmlOverlay) {
+      treeHtmlOverlay.innerHTML = '';
     }
   }
   if (typeof updateSaveAnalysisButtonState === 'function') {
@@ -1048,6 +1106,9 @@ function clearPanels(keepOriginalSnapshot = false) {
       <text x="50%" y="50%" text-anchor="middle" fill="#6c757d" font-size="16">
         Click "Solve Deal" to render the interactive SVG decision tree.
       </text>`;
+  }
+  if (treeHtmlOverlay) {
+    treeHtmlOverlay.innerHTML = '';
   }
   panX = 40;
   panY = 40;

@@ -371,7 +371,7 @@
         <!-- Tab Panel 1: Decision Tree -->
         <div id="panelDecisionTree" class="tab-panel active">
           <div class="tree-layout-wrapper">
-            <!-- SVG Interactive Decision Tree -->
+            <!-- Interactive Decision Tree (SVG links + HTML cards/edge pills overlay) -->
             <div class="tree-viewport" id="treeViewport">
               <svg id="treeSvg" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
                 <defs>
@@ -391,13 +391,16 @@
                   </text>
                 </g>
               </svg>
+              <div id="treeHtmlOverlay" class="tree-html-overlay" aria-label="Decision tree nodes and branch conditions"></div>
             </div>
 
-            <!-- Vertical Tree Inspector Side Panel -->
+            <div id="treeInspectorBackdrop" class="tree-inspector-backdrop hidden" aria-hidden="true"></div>
+
+            <!-- Vertical Tree Inspector Side Panel / Responsive Drawer -->
             <aside id="treeInspectorPanel" class="tree-inspector-panel">
               <div class="inspector-header">
                 <h3>Line Inspector</h3>
-                <button id="closeInspectorBtn" class="inspector-close-btn" title="Collapse Side Panel">✕</button>
+                <button id="closeInspectorBtn" type="button" class="inspector-close-btn" title="Collapse Side Panel" aria-label="Close Line Inspector">✕</button>
               </div>
               <div class="inspector-trace-bar" id="inspectorTraceBar">
                 <label for="traceHandInput" class="trace-hand-label">Hand #</label>

@@ -433,7 +433,9 @@ TEST(ServerTest, WebServerHealthAndStaticAssets) {
               std::string::npos);
   ASSERT_TRUE(res_decision_tree_js->body.find(
                   "function getNodeFillProportions") != std::string::npos);
-  ASSERT_TRUE(res_decision_tree_js->body.find("node-fill-pat-") !=
+  ASSERT_TRUE(res_decision_tree_js->body.find("node-toggle-btn") !=
+              std::string::npos);
+  ASSERT_TRUE(res_decision_tree_js->body.find("function fitTreeTopAnchored") !=
               std::string::npos);
   ASSERT_TRUE(res_decision_tree_js->body.find("selectedTrickStates") !=
               std::string::npos);
@@ -3780,5 +3782,123 @@ TEST(ServerTest, BrandedFeedbackSentryReleasesAndStorageKeys) {
   console.error(e);
   process.exit(1);
 });
+)NODE"), 0);
+}
+
+TEST(ServerTest, DecisionTreeHtmlOverlayAndCameraBehaviorInNodeVm) {
+  EXPECT_EQ(RunNodeVmScript(R"NODE(
+const assert = (cond, msg) => {
+  if (!cond) { console.error("ASSERT FAILED:", msg); process.exit(1); }
+};
+const path = require("path");
+let resizeCb = null;
+const { sb, getEl } = createDomSandbox({
+  ResizeObserver: class {
+    constructor(cb) { resizeCb = cb; }
+    observe() {}
+  },
+  panX: 0, panY: 0, zoomLevel: 1.0,
+  isDragging: false, startX: 0, startY: 0,
+  currentTreeData: null, currentSolveData: null, currentCenteredNode: null,
+  currentInspectedState: null, activeTrickCardStates: null,
+  activeProposalContext: null, hasComputedProposedLine: false,
+  activeTracedBoardId: null, activeTracedDeal: null, activeTracedNodeSet: null,
+  leaderSelect: { value: "NORTH" }, trumpSelect: { value: "SPADES" },
+  inputEast: { value: "" }, inputWest: { value: "" }, inputUnknownCards: { value: "" },
+  sampleHandsGrid: null, compareLinesResults: null,
+  isCompactInspectorViewport: () => false,
+  setInspectorCollapsed: (c) => getEl("treeInspectorPanel").classList.toggle("collapsed", !!c),
+  getActiveInitialCurTrick: () => [],
+  updateDealSvg: () => {},
+  applyProposalStateToSvg: () => {
+    getEl("proposeLineBar").classList.toggle("hidden", !sb.activeProposalContext);
+  },
+  updateProposeLineBarUI: () => {
+    getEl("proposeLineBar").classList.toggle("hidden", !sb.activeProposalContext);
+  },
+  emitSentryMetricCount: () => {},
+  activateTab: () => {},
+  parseHandToSuits: () => ({ S: "-", H: "-", D: "-", C: "-" }),
+  tokenizeSuitRanks: () => [],
+  countUnknownCardsString: () => 0,
+  clonePlayStates: (s) => s,
+  formatCardTokensForFrontend: (s) => s
+});
+const treeViewport = getEl("treeViewport");
+treeViewport.clientWidth = 800;
+treeViewport.clientHeight = 500;
+const treeRootGroup = getEl("treeRootGroup");
+const treeHtmlOverlay = getEl("treeHtmlOverlay");
+getEl("proposeLineBar").classList.add("hidden");
+sb.treeViewport = treeViewport;
+sb.treeRootGroup = treeRootGroup;
+sb.treeHtmlOverlay = treeHtmlOverlay;
+sb.treeInspectorPanel = getEl("treeInspectorPanel");
+sb.inspectorContent = getEl("inspectorContent");
+sb.traceHandInput = getEl("traceHandInput");
+sb.traceHandBtn = getEl("traceHandBtn");
+sb.clearTraceHandBtn = getEl("clearTraceHandBtn");
+sb.traceHandError = getEl("traceHandError");
+sb.zoomInBtn = getEl("zoomInBtn");
+sb.zoomOutBtn = getEl("zoomOutBtn");
+sb.resetZoomBtn = getEl("resetZoomBtn");
+
+const code = fs.readFileSync(path.join(staticDir, "decision_tree.js"), "utf8");
+vm.runInContext(code, sb);
+
+const tree = {
+  id: 0, type: "action", label: "Trick 1: SA S2 S3 S4", trick: "SA S2 S3 S4",
+  total_boards: 10, success_boards: 8, failure_boards: 2, boards: [0, 1],
+  children: [
+    {
+      id: 1, type: "action", condition: "when E plays S2", label: "Trick 2: HA H2 H3 H4",
+      trick: "HA H2 H3 H4", total_boards: 10, success_boards: 8, boards: [0],
+      children: [{
+        id: 3, type: "outcome", label: "Contract Made (8/10 boards) (10 tricks won by N/S)",
+        ns_tricks: 10, total_boards: 10, success_boards: 8, boards: [0], children: []
+      }]
+    },
+    {
+      id: 2, type: "outcome", condition: "when E plays SK", failure: true,
+      label: "Hand Failed (2/10 boards) (8-9 tricks won by N/S)",
+      ns_tricks: 8, total_boards: 10, failure_boards: 2, boards: [1], children: []
+    }
+  ]
+};
+sb.currentSolveData = { total_boards: 10, leader: "NORTH", tree };
+sb.currentTreeData = tree;
+
+// 1. Initial solve top-anchors rootNode within 32px and keeps #proposeLineBar hidden
+sb.expandAndInspectNode(tree, tree, null, false, { isInitialSolve: true });
+assert(sb.panY >= 0 && sb.panY <= 32, "Initial solve top-anchors root within 32px: " + sb.panY);
+assert(getEl("proposeLineBar").classList.contains("hidden"),
+       "Initial solve keeps #proposeLineBar hidden before trick selection");
+assert(treeHtmlOverlay.style.transform.includes("translate("),
+       "HTML overlay transform syncs with pan/zoom");
+
+// 2. Expand All -> clicking a card preserves all expanded nodes
+sb.setAllCollapsed(tree, false);
+sb.renderDecisionTree(tree, false);
+const countCards = () => treeHtmlOverlay.children.filter(c => c.className.includes("tree-node-card")).length;
+const countPills = () => treeHtmlOverlay.children.filter(c => c.className.includes("tree-edge-pill")).length;
+assert(countCards() === 4, "Expand All renders all 4 HTML cards, got " + countCards());
+assert(countPills() === 2, "Expand All renders 2 HTML edge pills, got " + countPills());
+tree.children[1]._cardBtn.click();
+assert(countCards() === 4, "Clicking a card preserves all 4 expanded nodes, got " + countCards());
+
+// 3. Clicking 28px toggle button collapses only that node's descendants
+tree.children[0]._toggleBtn.click();
+assert(tree.children[0]._collapsed === true, "Toggle collapses clicked node");
+assert(countCards() === 3, "Only toggled node descendant collapsed, got " + countCards());
+tree.children[0]._toggleBtn.click();
+assert(tree.children[0]._collapsed === false && countCards() === 4,
+       "Second toggle expands descendants back to 4 cards");
+
+// 4. ResizeObserver updates panX when viewport width changes
+const panBefore = sb.panX;
+treeViewport.clientWidth = 600;
+resizeCb([{ contentRect: { width: 800, height: 500 } }]);
+resizeCb([{ contentRect: { width: 600, height: 500 } }]);
+assert(sb.panX !== panBefore, "ResizeObserver updates panX on viewport resize");
 )NODE"), 0);
 }
