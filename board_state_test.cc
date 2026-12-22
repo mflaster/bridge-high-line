@@ -63,3 +63,36 @@ TEST(BoardStateTest, FindBestDiscard_GuardHonorAgainstDrop) {
   ASSERT_TRUE(suits[chosen] == SPADES);
 }
 
+TEST(BoardStateTest, RemainingHandExcludesCompletedAndActiveTrickCards) {
+  std::vector<uint64_t> hands = {
+      ParseHand("S AQ"),
+      ParseHand("S KJ"),
+      ParseHand("S 87"),
+      ParseHand("S 54"),
+  };
+  BoardState bs;
+  bs.SetHands(hands);
+  bs.SetLead(1);
+
+  EXPECT_EQ(bs.RemainingHand(1), ParseHand("S KJ"));
+  EXPECT_EQ(bs.RemainingHand(3), ParseHand("S 54"));
+
+  // Mid-trick play removes only the active-trick card from RemainingHand,
+  // while GetHand continues returning the raw dealt hand.
+  bs.PlayCard(1, Card::ParseStringCard("SK"));
+  EXPECT_EQ(bs.RemainingHand(1), ParseHand("S J"));
+  EXPECT_EQ(bs.GetHand(1), ParseHand("S KJ"));
+  EXPECT_EQ(bs.RemainingHand(3), ParseHand("S 54"));
+
+  // Completing the trick moves all 4 cards into played_cards_.
+  bs.PlayCard(2, Card::ParseStringCard("S7"));
+  bs.PlayCard(3, Card::ParseStringCard("S4"));
+  bs.PlayCard(0, Card::ParseStringCard("SA"));
+  EXPECT_EQ(bs.RemainingHand(0), ParseHand("S Q"));
+  EXPECT_EQ(bs.RemainingHand(1), ParseHand("S J"));
+  EXPECT_EQ(bs.RemainingHand(2), ParseHand("S 8"));
+  EXPECT_EQ(bs.RemainingHand(3), ParseHand("S 5"));
+  EXPECT_EQ(bs.GetHand(1), ParseHand("S KJ"));
+}
+
+

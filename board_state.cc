@@ -50,6 +50,17 @@ void BoardState::RecordPlayedCards() {
   }
 }
 
+uint64_t BoardState::RemainingHand(int p) const {
+  if (p < 0 || p >= 4) {
+    return 0;
+  }
+  uint64_t played = played_cards_;
+  for (int i = 0; i < num_trick_cards_played_; ++i) {
+    played |= trick_cards_played_[i];
+  }
+  return hands_[p] & (~played);
+}
+
 void BoardState::SetLead(int winner) {
   prev_trick_leader_ = cur_trick_leader_;
   cur_trick_leader_ = winner;

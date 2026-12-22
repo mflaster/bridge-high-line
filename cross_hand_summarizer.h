@@ -289,7 +289,9 @@ std::vector<InvariantStats> EvaluateCandidateInvariants(
     const std::string& hand2_label = "hand 2",
     int num_bifurcations = 200,
     const ConditionalLine* line = nullptr,
-    bool is_failure_mode = false);
+    bool is_failure_mode = false,
+    uint64_t fixed_hand1 = 0,
+    uint64_t fixed_hand2 = 0);
 
 std::vector<InvariantStats> EvaluateCandidateInvariants(
     std::vector<std::shared_ptr<UnknownCardsInvariant>> candidate_invariants,
@@ -298,7 +300,9 @@ std::vector<InvariantStats> EvaluateCandidateInvariants(
     const HandLabelFormatter& formatter,
     int num_bifurcations = 200,
     const ConditionalLine* line = nullptr,
-    bool is_failure_mode = false);
+    bool is_failure_mode = false,
+    uint64_t fixed_hand1 = 0,
+    uint64_t fixed_hand2 = 0);
 
 std::vector<std::shared_ptr<UnknownCardsInvariant>>
 FilterUninterestingInvariants(
@@ -345,7 +349,9 @@ class CrossHandDealSetSummarizer {
       const HandLabelFormatter& formatter,
       const ConditionalLine* line = nullptr,
       const std::vector<PairedDeal>* opposing_deals = nullptr,
-      bool is_failure_mode = false) const;
+      bool is_failure_mode = false,
+      uint64_t fixed_hand1 = 0,
+      uint64_t fixed_hand2 = 0) const;
 
   CrossHandSummaryReport Summarize(
       const std::vector<PairedDeal>& deals,
@@ -353,5 +359,7 @@ class CrossHandDealSetSummarizer {
       const std::string& hand2_label = "hand 2",
       const ConditionalLine* line = nullptr,
       const std::vector<PairedDeal>* opposing_deals = nullptr,
-      bool is_failure_mode = false) const;
+      bool is_failure_mode = false,
+      uint64_t fixed_hand1 = 0,
+      uint64_t fixed_hand2 = 0) const;
 };

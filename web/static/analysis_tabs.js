@@ -874,6 +874,10 @@ function renderDistributionSummary(dist) {
 
   // Suit Bounds
   if (summaryBoundsTable) {
+    const boundsHeading = document.getElementById('summaryBoundsHeading');
+    if (boundsHeading) {
+      boundsHeading.textContent = 'Suit Length Bounds (Unknown Remaining Cards)';
+    }
     const boundsH1Header =
       document.getElementById('summaryBoundsHand1Header') ||
       summaryBoundsTable.querySelector('thead th:nth-child(2)');
@@ -896,7 +900,7 @@ function renderDistributionSummary(dist) {
         C: '<span class="card-suit-c">♣</span> Clubs'
       };
       ['S', 'H', 'D', 'C'].forEach(s => {
-        if (bounds[s]) {
+        if (bounds[s] && bounds[s].max_combined > 0) {
           const b = bounds[s];
           const tr = document.createElement('tr');
           tr.innerHTML = `

@@ -1564,3 +1564,88 @@ TEST(CrossHandSummarizerTest,
   }
 }
 
+TEST(CrossHandSummarizerTest,
+     FixedDefenderCardsAndActiveTrickMaskedOnBothOpposingPaths) {
+  // 5-card ending: East has fixed H AKQ (leading HA in cur_trick), West has
+  // fixed H 876, and 4 unknown cards (S K432) split 2+2.
+  const uint64_t unknown_mask = ParseHand("S K432;");
+  BoardState sample_board;
+  sample_board.SetHands({
+      ParseHand("S AQ; H 543;"),
+      ParseHand("S K2; H AKQ;"),
+      ParseHand("S 65; D AKQ;"),
+      ParseHand("S 43; H 876;"),
+  });
+  sample_board.SetTrump(SPADES);
+  sample_board.SetLead(1);
+  sample_board.PlayCard(1, Card::ParseStringCard("HA"));
+
+  const uint64_t fixed_hand1 = sample_board.RemainingHand(1) & ~unknown_mask;
+  const uint64_t fixed_hand2 = sample_board.RemainingHand(3) & ~unknown_mask;
+  ASSERT_EQ(fixed_hand1, ParseHand("H KQ"));
+  ASSERT_EQ(fixed_hand2, ParseHand("H 876"));
+
+  // Exercise ConditionalLine::ResultsOnHand with masked PairedDeal + fixed cards
+  // and active cur_trick to verify SetHands equal-card-count assertions hold.
+  ConditionalLine line;
+  line.set_sample_board(sample_board);
+  line.set_min_tricks(4);
+  EXPECT_NO_FATAL_FAILURE(
+      line.ResultsOnHand(PairedDeal("S K2", "S 43"), fixed_hand1, fixed_hand2));
+
+  // Unmasked remaining defender hands (containing fixed H KQ and H 876) as well
+  // as masked hands should both summarize strictly over the 4 unknown cards.
+  std::vector<PairedDeal> succ_deals = {
+      PairedDeal("S K2; H KQ;", "S 43; H 876;"),
+      PairedDeal("S K3; H KQ;", "S 42; H 876;"),
+      PairedDeal("S K4; H KQ;", "S 32; H 876;"),
+  };
+  std::vector<PairedDeal> fail_deals = {
+      PairedDeal("S 43; H KQ;", "S K2; H 876;"),
+      PairedDeal("S 42; H KQ;", "S K3; H 876;"),
+      PairedDeal("S 32; H KQ;", "S K4; H 876;"),
+  };
+
+  CrossHandDealSetSummarizer summarizer;
+  HandLabelFormatter fmt("hand 1", "hand 3");
+
+  auto check_report = [&](const CrossHandSummaryReport& report) {
+    EXPECT_EQ(report.unknown_cards, unknown_mask);
+    EXPECT_EQ(report.cards_per_hand, 2);
+    EXPECT_EQ(report.suit_bounds.at(HEARTS).max_combined, 0);
+    EXPECT_EQ(report.suit_bounds.at(DIAMONDS).max_combined, 0);
+    EXPECT_EQ(report.suit_bounds.at(CLUBS).max_combined, 0);
+    EXPECT_EQ(report.suit_bounds.at(SPADES).max_combined, 4);
+
+    // Only SK is an honor in unknown_cards; fixed/NS honors must be absent.
+    int total_honor_rows = 0;
+    for (const auto& [suit, ranks] : report.honor_stats) {
+      total_honor_rows += static_cast<int>(ranks.size());
+    }
+    EXPECT_EQ(total_honor_rows, 1);
+    ASSERT_TRUE(report.honor_stats.count(SPADES) == 1);
+    EXPECT_TRUE(report.honor_stats.at(SPADES).count(11) == 1);  // King = 11
+
+    ASSERT_FALSE(report.invariant_rules.empty());
+    for (const auto& rule : report.invariant_rules) {
+      EXPECT_NE(rule.find("SK"), std::string::npos) << rule;
+      EXPECT_EQ(rule.find("HA"), std::string::npos) << rule;
+      EXPECT_EQ(rule.find("HK"), std::string::npos) << rule;
+      EXPECT_EQ(rule.find("HQ"), std::string::npos) << rule;
+    }
+  };
+
+  // Path 1: opposing_deals != nullptr
+  auto with_opposing = summarizer.Summarize(
+      succ_deals, fmt, nullptr, &fail_deals, /*is_failure_mode=*/false,
+      fixed_hand1, fixed_hand2);
+  check_report(with_opposing);
+
+  // Path 2: opposing_deals == nullptr
+  auto without_opposing = summarizer.Summarize(
+      succ_deals, fmt, nullptr, nullptr, /*is_failure_mode=*/false,
+      fixed_hand1, fixed_hand2);
+  check_report(without_opposing);
+}
+
+
