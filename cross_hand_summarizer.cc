@@ -1505,7 +1505,17 @@ bool SetCoverSynthesizer::PassesUniformRecallOrContrastGate(
                      static_cast<int64_t>(opposing_count) * 2 <= opposing_total;
   bool high_contrast = MeetsCeilingQuantile(target_count, target_total, 3, 4) &&
                        static_cast<int64_t>(opposing_count) * 10 <= opposing_total;
-  return high_recall || high_contrast;
+  if (high_recall || high_contrast) return true;
+  bool high_precision_sufficient =
+      target_count >= 3 &&
+      MeetsCeilingQuantile(target_count, target_total, 3, 10) &&
+      static_cast<int64_t>(target_count) * 4 >=
+          (static_cast<int64_t>(target_count) + opposing_count) * 3 &&
+      static_cast<int64_t>(opposing_count) * 10 <= opposing_total &&
+      HypergeomUpperTailPValue(target_count, target_count + opposing_count,
+                               target_total,
+                               target_total + opposing_total) <= 0.01;
+  return high_precision_sufficient;
 }
 
 std::vector<SynthesizedCandidate> SetCoverSynthesizer::Synthesize(

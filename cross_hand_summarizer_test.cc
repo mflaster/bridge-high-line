@@ -1564,3 +1564,83 @@ TEST(CrossHandSummarizerTest,
   }
 }
 
+TEST(CrossHandSummarizerTest,
+     PassesUniformRecallOrContrastGate_HighPrecisionSufficientBoundaries) {
+  // Opposing total <= 0 preserves exact target_count == target_total check.
+  EXPECT_TRUE(SetCoverSynthesizer::PassesUniformRecallOrContrastGate(5, 5, 0, 0));
+  EXPECT_FALSE(SetCoverSynthesizer::PassesUniformRecallOrContrastGate(4, 5, 0, 0));
+
+  // Minimum support boundary: target_count < 3 is rejected even when recall >= 30%,
+  // precision = 100%, opposing rate = 0%, and p-value = C(6,2)/C(106,2) ~= 0.0027 <= 0.01.
+  EXPECT_FALSE(SetCoverSynthesizer::PassesUniformRecallOrContrastGate(2, 6, 0, 100));
+  // target_count == 3 passes when all thresholds and hypergeometric p <= 0.01 hold
+  // (p = C(10,3)/C(50,3) ~= 0.0061 <= 0.01).
+  EXPECT_TRUE(SetCoverSynthesizer::PassesUniformRecallOrContrastGate(3, 10, 0, 40));
+
+  // Tiny-sample noise rejection: 3/10 target and 0/10 opposing meets all four integer
+  // thresholds, but p = C(10,3)/C(20,3) = 120/1140 ~= 0.105 > 0.01.
+  EXPECT_FALSE(SetCoverSynthesizer::PassesUniformRecallOrContrastGate(3, 10, 0, 10));
+
+  // 30% ceiling recall boundary: 9/30 = 30% passes (with 3/60 opposing -> 75% precision,
+  // 5% opposing rate, p ~= 0.0017 <= 0.01), while 8/30 < 30% is rejected.
+  EXPECT_TRUE(SetCoverSynthesizer::PassesUniformRecallOrContrastGate(9, 30, 3, 60));
+  EXPECT_FALSE(SetCoverSynthesizer::PassesUniformRecallOrContrastGate(8, 30, 0, 60));
+
+  // 75% precision boundary: 9/12 = 75% passes, 9/13 ~= 69.2% is rejected.
+  EXPECT_FALSE(SetCoverSynthesizer::PassesUniformRecallOrContrastGate(9, 30, 4, 60));
+
+  // 10% opposing rate boundary: 3/30 = 10% passes (p ~= 0.0033 <= 0.01), 3/29 > 10% rejected.
+  EXPECT_TRUE(SetCoverSynthesizer::PassesUniformRecallOrContrastGate(9, 20, 3, 30));
+  EXPECT_FALSE(SetCoverSynthesizer::PassesUniformRecallOrContrastGate(9, 20, 3, 29));
+
+  // Deterministic 50-deal sufficient rule: 10/20 target (50% recall), 0/30 opposing (100% precision).
+  EXPECT_TRUE(SetCoverSynthesizer::PassesUniformRecallOrContrastGate(10, 20, 0, 30));
+}
+
+TEST(CrossHandSummarizerTest,
+     SetCoverSynthesizer_EmitsSufficientFailureRuleOn50DealSplitFailureFixture) {
+  const uint64_t unk_mask =
+      PairedDeal("S 76543 H 76543 D 76543 C 76543", "").hand1;
+
+  std::vector<PairedDeal> fail_deals, succ_deals;
+  int exact_four_spade_fails = 0;
+  for (const auto& d : MakeDeterministicBifurcations(unk_mask, 10, 600, 20261221ULL)) {
+    if (fail_deals.size() >= 20 && succ_deals.size() >= 30) break;
+    int e_spades = CardsInSuit(d.hand1, Suit::SPADES);
+    if (e_spades == 4) {
+      if (exact_four_spade_fails < 10) {
+        fail_deals.push_back(d);
+        ++exact_four_spade_fails;
+      }
+    } else {
+      if (fail_deals.size() < 20 && (fail_deals.size() - exact_four_spade_fails) < 10) {
+        fail_deals.push_back(d);
+      } else if (succ_deals.size() < 30) {
+        succ_deals.push_back(d);
+      }
+    }
+  }
+  ASSERT_EQ(exact_four_spade_fails, 10);
+  ASSERT_EQ(fail_deals.size(), 20u);
+  ASSERT_EQ(succ_deals.size(), 30u);
+
+  HandLabelFormatter fmt("hand 1", "hand 3");
+  CrossHandDealSetSummarizer summarizer;
+  auto fail_report = summarizer.Summarize(fail_deals, fmt, nullptr, &succ_deals, true);
+
+  ASSERT_FALSE(fail_report.invariant_stats.empty());
+  bool found_exact_sufficient = false;
+  for (const auto& st : fail_report.invariant_stats) {
+    if (st.holds_count == 10 && st.success_when_holds_count == 10 &&
+        st.total_bifurcations == 50 && st.is_failure_mode) {
+      found_exact_sufficient = true;
+      break;
+    }
+  }
+  EXPECT_TRUE(found_exact_sufficient);
+  EXPECT_TRUE(fail_report.HasRule("hand 1 length in S is always 4") ||
+              fail_report.HasRule("hand 3 length in S is always 1"));
+  VerifyReportStatsAndRoundTrip(fail_report);
+}
+
+
