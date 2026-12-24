@@ -61,7 +61,7 @@ jobs:
           key: >-
             ccache-wasm-v2-${{ runner.os }}-${{
             hashFiles('CMakeLists.txt', 'third_party/patch_dds.py',
-            'third_party/gen_sayc_bids.py', '*.cc', '*.h', 'web/*.cc',
+            'third_party/gen_sayc_bids.py', 'src/*.cc', 'src/*.h', 'web/*.cc',
             'web/*.h', 'perf/*.cc') }}
           restore-keys: |
             ccache-wasm-v2-${{ runner.os }}-

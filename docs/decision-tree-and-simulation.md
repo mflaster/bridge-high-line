@@ -7,8 +7,8 @@ This document describes the unified board-simulation and failure-indexing archit
 ## 1. Overview & Motivation
 
 Previously, evaluating a `ConditionalLine` decision tree against a concrete `BoardState` required two separate code paths:
-1. **`ResultsOnHandHelper` (`conditional_line.cc`)**: Recursively walked the tree to compute the number of declarer tricks won (and, during Step 2 adversarial rescoring, recorded `RescoreBoardTrace` leaf/trick mappings).
-2. **`TraceOnBoardHelper` (`conditional_line.cc`)**: Independently re-walked the tree to produce a `BoardPlayTrace` (step-by-step `PlayedTrickStep` entries) for `RecordFailureTrace` in `web/web_server.cc`.
+1. **`ResultsOnHandHelper` (`src/conditional_line.cc`)**: Recursively walked the tree to compute the number of declarer tricks won (and, during Step 2 adversarial rescoring, recorded `RescoreBoardTrace` leaf/trick mappings).
+2. **`TraceOnBoardHelper` (`src/conditional_line.cc`)**: Independently re-walked the tree to produce a `BoardPlayTrace` (step-by-step `PlayedTrickStep` entries) for `RecordFailureTrace` in `web/web_server.cc`.
 
 Having two separate tree-walking engines caused subtle behavioral divergences:
 - `TraceOnBoard` re-ran non-adversarial DDS defender play (`FindBestDefenderCard`) without the Step 2 `DefenderCardsCache`, even when a `ConditionalLine` had already been adversarially rescored in `RescoreTopLinesAdversarial`.
@@ -19,7 +19,7 @@ Having two separate tree-walking engines caused subtle behavioral divergences:
 
 ## 2. Unified Simulation Engine (`ConditionalLine::SimulateBoard`)
 
-`ConditionalLine::SimulateBoard` (`conditional_line.h`, `conditional_line.cc`) is now the single source of truth for simulating a `ConditionalLine` on a concrete `BoardState`:
+`ConditionalLine::SimulateBoard` (`src/conditional_line.h`, `src/conditional_line.cc`) is now the single source of truth for simulating a `ConditionalLine` on a concrete `BoardState`:
 
 ```cpp
 BoardPlayTrace SimulateBoard(
@@ -52,7 +52,7 @@ BoardPlayTrace SimulateBoard(
 
 ## 3. Trace Caching During Step 2 Rescoring (`RescoreTopLinesAdversarial`)
 
-During `RescoreTopLinesAdversarial` (`line_finder.cc`), each active board `b` is simulated once per candidate `ConditionalLine` using `SimulateBoard(boards[b], b, /*adversarial=*/true, &def_cache)`:
+During `RescoreTopLinesAdversarial` (`src/line_finder.cc`), each active board `b` is simulated once per candidate `ConditionalLine` using `SimulateBoard(boards[b], b, /*adversarial=*/true, &def_cache)`:
 
 1. If `trace.final_ns_tricks >= min_tricks && trace.leaf != nullptr`, the board is marked covered (`board_line_ok[b_i][l_i] = 1`), its terminal leaf is credited in `leaf_boards[trace.leaf]`, and its per-node trick strings are recorded in `node_board_tricks`.
 2. Every simulated `BoardPlayTrace` (both succeeding and failing boards) is stored on the `ConditionalLine` via `set_board_traces(std::move(line_traces))`.

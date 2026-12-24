@@ -77,7 +77,7 @@ between East and West, typically 100 to 300 times.
 Real bridge hands rarely treat every unseen layout as equally likely. If West
 opened a weak two-bid or East overcalled 1NT, you know quite a bit about their
 shapes and high cards. Before dealing, the solver lets you attach constraints to
-East and West (implemented in [`hand_requirements.h`](../hand_requirements.h)):
+East and West (implemented in [`hand_requirements.h`](../src/hand_requirements.h)):
 - **High Card Points (HCP)**: e.g., East holds 12–14 HCP, or West holds at most
   7 HCP.
 - **Suit lengths**: e.g., West has at least 5 spades, or East has 2–3 hearts.
@@ -103,7 +103,7 @@ singleton offside. If the solver only kept plays that won the *maximum* tricks
 on each deal, it would throw away the safety play on every 3-2 deal!
 
 To prevent that, the solver asks DDS a different question on declarer's turn (in
-[`interface_dds.cc`](../interface_dds.cc)): **"Which cards still make at least
+[`interface_dds.cc`](../src/interface_dds.cc)): **"Which cards still make at least
 the contract (`min_tricks`)?"**
 - Any play that makes the contract stays alive as a candidate on that deal, even
   if a riskier peek-dependent play could win an overtrick.
@@ -125,7 +125,7 @@ never face a real finesse guess, and the decision tree would learn unnatural
 habits based on defense no human plays at the table.
 
 During the initial search (`ChooseDefenderPlay` in
-[`interface_dds.cc`](../interface_dds.cc)), whenever multiple cards tie for best
+[`interface_dds.cc`](../src/interface_dds.cc)), whenever multiple cards tie for best
 double-dummy defense, defenders break ties using normal human carding rules:
 - **Opening lead / 1st hand**: Defenders lead the top of touching honors (such
   as the Queen from **Q J 10**), avoid leading away from an unsupported honor
@@ -173,7 +173,7 @@ situation: on one deal West follows low with the **♠3**, on another with the
 same thing: **West followed with a small spade**.
 
 The solver groups defender plays into bridge categories (`GeneralizeOppCard` and
-`GeneralizedTrickFinder` in [`conditional_line.cc`](../conditional_line.cc)):
+`GeneralizedTrickFinder` in [`conditional_line.cc`](../src/conditional_line.cc)):
 - **Specific honor** (`SK`, `SQ`, `HJ`): Used when covering, splitting, or
   dropping an honor changes declarer's play.
 - **Small spot card** (`Sx`, `Hx`): Any spot card (`2` through `9`) in the suit.
@@ -198,7 +198,7 @@ hundreds of raw deal records into clear instructions like:
 ## 5. Building a Single Playable Decision Tree (Two-Stage Progressive Search)
 
 The heart of the solver (`LineFinder::Solve` in
-[`line_finder.cc`](../line_finder.cc)) searches for the decision tree
+[`line_finder.cc`](../src/line_finder.cc)) searches for the decision tree
 (`ConditionalLine`) that succeeds on the highest number of simulated layouts.
 
 When **Progressive solve** is enabled (the default for larger solve samples),
@@ -259,9 +259,9 @@ human declarer shouldn't actually take.
 
 Once Step 1 finishes, the solver takes the top candidate decision trees (up to
 20 candidate plans) and runs a second, adversarial pass
-(`RescoreTopLinesAdversarial` in [`line_finder.cc`](../line_finder.cc) and
+(`RescoreTopLinesAdversarial` in [`line_finder.cc`](../src/line_finder.cc) and
 `ChooseAdversarialDefenderCard` in
-[`conditional_line.cc`](../conditional_line.cc)):
+[`conditional_line.cc`](../src/conditional_line.cc)):
 
 1. **List all double-dummy-optimal defensive cards**: At every defensive turn on
    a deal, DDS finds all cards that do not give away a trick double-dummy
@@ -292,7 +292,7 @@ Once Step 1 finishes, the solver takes the top candidate decision trees (up to
 Because `100` solve deals can still have sampling noise between two close lines
 (for example, a 73% line scoring 71/100 while a 71% line scores 73/100), the
 solver runs an out-of-sample finalist evaluation (`EvaluateFinalistLinesOutOfSample`
-and `SelectDistinctFinalistLines` in [`line_finder.cc`](../line_finder.cc))
+and `SelectDistinctFinalistLines` in [`line_finder.cc`](../src/line_finder.cc))
 whenever **Random deals for test** is greater than `0` (default `10,000`):
 
 - The top candidate plans surviving the Adversarial Defense Pass are evaluated
@@ -315,8 +315,8 @@ the other 24%.
 
 After choosing the top line, the solver inspects the East/West hands on all
 winning deals and all losing deals (`CrossHandDealSetSummarizer` in
-[`cross_hand_summarizer.h`](../cross_hand_summarizer.h) and
-[`unknown_cards_invariant.h`](../unknown_cards_invariant.h)) and extracts
+[`cross_hand_summarizer.h`](../src/cross_hand_summarizer.h) and
+[`unknown_cards_invariant.h`](../src/unknown_cards_invariant.h)) and extracts
 human-readable rules:
 - **Suit splits**: e.g., *"Spades break 3-2"* or *"Neither defender holds more
   than 4 clubs."*
@@ -338,15 +338,15 @@ defeat it.
 
 | Bridge Concept | Where It Lives | Key Function / Class |
 | :--- | :--- | :--- |
-| Bidding clues (HCP, length, shape) | [`hand_requirements.h`](../hand_requirements.h) | `HandRequirements`, `HighCardRange`, `SuitLength` |
-| Dealing unseen E/W hands | [`line_finder.h`](../line_finder.h), [`deal.cc`](../deal.cc) | `FuzzyBoardState::Randomize`, `DealMissingCards` |
-| Solving for contract vs. overtricks | [`interface_dds.cc`](../interface_dds.cc) | `DDSSolveHelper` (`use_min_tricks_target`) |
-| Human defensive leads & carding | [`interface_dds.cc`](../interface_dds.cc) | `ChooseDefenderPlay`, `RandomizeTouchingHonorRank` |
-| Grouping spot cards, honors, show-outs | [`conditional_line.cc`](../conditional_line.cc) | `GeneralizeOppCard`, `GeneralizedTrickFinder` |
-| Checking if a card is now high | [`conditional_line.cc`](../conditional_line.cc), [`line_finder.cc`](../line_finder.cc) | `IsCardGoodCondition`, `LineFinder::TryBranchOnGoodCards` |
-| Adversarial defense re-scoring (Step 2) | [`line_finder.cc`](../line_finder.cc), [`conditional_line.cc`](../conditional_line.cc) | `RescoreTopLinesAdversarial`, `ChooseAdversarialDefenderCard` |
-| Out-of-sample finalist evaluation (`10,000` deals) | [`line_finder.cc`](../line_finder.cc) | `EvaluateFinalistLinesOutOfSample`, `SelectDistinctFinalistLines` |
-| Counting unmakeable layouts on branches | [`conditional_line.cc`](../conditional_line.cc) | `TraceUnmakeableBoard`, `BranchSuccessProbability` |
-| Summarizing winning & losing layouts | [`cross_hand_summarizer.cc`](../cross_hand_summarizer.cc) | `CrossHandDealSetSummarizer::Summarize` |
+| Bidding clues (HCP, length, shape) | [`hand_requirements.h`](../src/hand_requirements.h) | `HandRequirements`, `HighCardRange`, `SuitLength` |
+| Dealing unseen E/W hands | [`line_finder.h`](../src/line_finder.h), [`deal.cc`](../src/deal.cc) | `FuzzyBoardState::Randomize`, `DealMissingCards` |
+| Solving for contract vs. overtricks | [`interface_dds.cc`](../src/interface_dds.cc) | `DDSSolveHelper` (`use_min_tricks_target`) |
+| Human defensive leads & carding | [`interface_dds.cc`](../src/interface_dds.cc) | `ChooseDefenderPlay`, `RandomizeTouchingHonorRank` |
+| Grouping spot cards, honors, show-outs | [`conditional_line.cc`](../src/conditional_line.cc) | `GeneralizeOppCard`, `GeneralizedTrickFinder` |
+| Checking if a card is now high | [`conditional_line.cc`](../src/conditional_line.cc), [`line_finder.cc`](../src/line_finder.cc) | `IsCardGoodCondition`, `LineFinder::TryBranchOnGoodCards` |
+| Adversarial defense re-scoring (Step 2) | [`line_finder.cc`](../src/line_finder.cc), [`conditional_line.cc`](../src/conditional_line.cc) | `RescoreTopLinesAdversarial`, `ChooseAdversarialDefenderCard` |
+| Out-of-sample finalist evaluation (`10,000` deals) | [`line_finder.cc`](../src/line_finder.cc) | `EvaluateFinalistLinesOutOfSample`, `SelectDistinctFinalistLines` |
+| Counting unmakeable layouts on branches | [`conditional_line.cc`](../src/conditional_line.cc) | `TraceUnmakeableBoard`, `BranchSuccessProbability` |
+| Summarizing winning & losing layouts | [`cross_hand_summarizer.cc`](../src/cross_hand_summarizer.cc) | `CrossHandDealSetSummarizer::Summarize` |
 | Full technical heuristics & `ExtraBranches()` reference | [`docs/solver-heuristics.md`](solver-heuristics.md) | `ExtraBranches()`, `TopKForLevel`, `GetLinesFromGroups`, `TryBranchOnGoodCards` |
 
