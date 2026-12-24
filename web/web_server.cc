@@ -2443,34 +2443,98 @@ std::string WebServer::SolveJson(const std::string &req_body,
 
       LineFinder::SetSolveStatus("Solving double-dummy tree...");
       auto solve_start = std::chrono::high_resolution_clock::now();
-      int pair_tricks =
-          MostTricksCanBeWon(bs, 0, &best_seq, &optimal_lines);
+      static std::mutex four_hand_dds_mu;
+      std::lock_guard<std::mutex> dds_lock(four_hand_dds_mu);
+      int tricks_remaining =
+          CountCardsInHand(bs.GetHand(bs.CurPlayer()) & ~bs.played_cards());
+      int side_tricks = FindOptimalTricks(bs);
+      int pair_tricks = (bs.CurPlayer() % 2 == 0)
+                            ? side_tricks
+                            : std::max(0, tricks_remaining - side_tricks);
       tricks_won = initial_ns_tricks + pair_tricks;
-      best_lead = ExtractFirstCard(best_seq);
-      LineFinder::SetSolveStatus("Building decision tree...");
-      tree_node = BuildTreeFromOptimalLines(
-          optimal_lines, pair_tricks, node_counter, bs, start_trick_num,
-          initial_ns_tricks);
+
+      LineFinder lf(1);
+      lf.SetMaxFinalistLines(1);
+      lf.SetFinalistEvalDeals(0);
+      std::vector<ConditionalLine> lines = lf.Solve(
+          min_tricks, hands, /*unknown_cards=*/0, leader, trump_suit, cur_trick,
+          num_threads);
       auto solve_end = std::chrono::high_resolution_clock::now();
-      solve_ms = std::chrono::duration<double, std::milli>(solve_end - solve_start).count();
-      invariant_ms = 0.0;
+      solve_ms =
+          std::chrono::duration<double, std::milli>(solve_end - solve_start)
+              .count();
+      invariant_ms = lf.invariant_ms();
 
       total_boards = 1;
-      success_boards = (tricks_won >= initial_ns_tricks + min_tricks) ? 1 : 0;
+      success_boards = !lines.empty() ? lines[0].CoveredBoards() : 0;
       failure_boards = 1 - success_boards;
       covered_boards = success_boards;
-      nlohmann::json sample_hands_json = nlohmann::json::array();
-      sample_hands_json.push_back({
+
+      LineFinder::SetSolveStatus("Building decision tree...");
+      if (!lines.empty()) {
+        const auto &boards = lf.boards();
+        std::vector<int> line_failed_ids;
+        if (success_boards == 0 && !boards.empty()) {
+          line_failed_ids.push_back(0);
+        }
+        FailureIndex line_failures = IndexFailures(
+            lines[0], boards, line_failed_ids, num_threads, min_tricks);
+        if (initial_ns_tricks > 0) {
+          auto offset_group = [&](FailureIndex::Group &grp) {
+            if (!grp.boards.empty()) {
+              grp.min_ns_tricks += initial_ns_tricks;
+              grp.max_ns_tricks += initial_ns_tricks;
+            }
+          };
+          offset_group(line_failures.unplaced);
+          for (auto &[_node, grp_map] : line_failures.leaves) {
+            for (auto &[_k, grp] : grp_map) offset_group(grp);
+          }
+          for (auto &[_node, grp_map] : line_failures.unmatched_leaves) {
+            for (auto &[_k, grp] : grp_map) offset_group(grp);
+          }
+        }
+        tree_node = BuildTreeFromConditionalLine(
+            lines[0], node_counter, start_trick_num, total_boards,
+            initial_ns_tricks, &line_failures);
+        if (tree_node && !line_failures.unplaced.boards.empty()) {
+          tree_node->children.push_back(MakeFailureLeaf(
+              line_failures.unplaced, line_failures.unplaced.condition,
+              node_counter, total_boards));
+        }
+        AccumulateFailureCounts(tree_node);
+        if (tree_node) {
+          PruneEmptyBranches(tree_node);
+        }
+        if (!lines[0].do_first().Empty()) {
+          best_lead = ExtractFirstCard(lines[0].do_first().ToString(true));
+        } else if (!cur_trick.empty()) {
+          best_lead = Card::PrintCard(cur_trick[0]);
+        } else if (tree_node) {
+          best_lead = GetFirstCardFromNode(tree_node);
+        }
+      }
+
+      nlohmann::json hand_entry = {
           {"board_id", 0},
           {"N", HandDebugString(hands[0], true)},
           {"E", HandDebugString(hands[1], true)},
           {"S", HandDebugString(hands[2], true)},
           {"W", HandDebugString(hands[3], true)},
           {"succeeded", success_boards > 0},
-      });
+      };
+      nlohmann::json sample_hands_json = nlohmann::json::array();
+      nlohmann::json failure_sample_hands_json = nlohmann::json::array();
+      nlohmann::json all_hands_json = nlohmann::json::array();
+      all_hands_json.push_back(hand_entry);
+      if (success_boards > 0) {
+        sample_hands_json.push_back(hand_entry);
+      } else {
+        failure_sample_hands_json.push_back(hand_entry);
+      }
       response["sample_hands"] = sample_hands_json;
-      response["failure_sample_hands"] = nlohmann::json::array();
-      response["all_hands"] = sample_hands_json;
+      response["failure_sample_hands"] = failure_sample_hands_json;
+      response["all_hands"] = all_hands_json;
     }
 
     auto end_time = std::chrono::high_resolution_clock::now();

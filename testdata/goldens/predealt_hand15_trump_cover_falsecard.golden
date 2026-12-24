@@ -1,0 +1,194 @@
+# Setup: SetPredealtBoards: Hand 15 trump cover and falsecard resistance
+# Hand 0: S -; H T96; D KQ85; C AQJ4;
+# Hand 1: S 2; H -; D -; C -;
+# Hand 2: S 8; H AJ7542; D A6; C K8;
+# Hand 3: 
+# Unknown cards: S T75; H KQ83; D JT97432; C T976532;
+# Trump: H
+Covers 15/18 (83.3%) [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+Cross-Hand Deal Set Summary Report
+Total Deals: 15
+Invariant Rules for 11 card ending:
+  - OrInvariant(AndInvariant(ShortestLength(D) >= 2, the hand with the HQ also has at most 2 H), E length in S is between 0 and 2) (holds: 83%, success when holds: 100%)
+  - OrInvariant(ShortestLength(C) <= 2, the hand with the HQ also has at least 2 S) (holds: 72%, success when holds: 100%)
+  - AndInvariant(E length in H is between 1 and 4, ShortestLength(S) >= 1) (holds: 83%, success when holds: 93%)
+  - AndInvariant(E length in D is between 2 and 6, E length in H is between 1 and 4) (holds: 83%, success when holds: 93%)
+  - AndInvariant(E length in H is between 1 and 4, the hand with the ST also has at least 2 D) (holds: 83%, success when holds: 93%)
+Example Play (Board 0):
+  #1 (E) S2 S8 C3 H6*
+  #2 (N) DQ* D2 D6 D3
+  #3 (N) HT H3 H2 HQ*
+  #4 (W) DJ D5 D4 DA*
+  #5 (S) HA* H8 H9 HK
+  #6 (S) C8 C5 CJ* C2
+  #7 (N) DK* D9 CK D7
+  #8 (N) D8 S5 H4* DT
+  #9 (S) HJ* C6 C4 S7
+  #10 (S) H5* C7 CA ST
+  #11 (S) H7* C9 CQ CT
+Example Failed Play (Board 1):
+  #1 (E) S2 S8 D2 H6*
+  #2 (N) DQ* DJ D6 D3
+  #3 (N) HT H3 H2 HQ*
+  #4 (W) DT D5 HK* DA
+
+  after (S_) S8 (__) H6: (S_) S8 (__) H6 [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16] / S2 S8 C3 H6 / S2 S8 D2 H6  / S2 S8 S5 H6 / S2 S8 S5 H6 / S2 S8 ST H6
+    when 0 wins the H6: 
+      after DQ (D_) D6 (D_): DQ (D_) D6 (D_) [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15] / DQ D2 D6 D3 / DQ DJ D6 D3  / DQ D3 D6 D2 / DQ D7 D6 D2 / DQ D2 D6 D3
+        when 0 wins the DQ: 
+          after HT (HX) HA (__): HT (HX) HA (__) [3,6,7,8,9] / HT HQ HA S7  / HT HK HA H3 / HT HQ HA H3 / HT HK HA H3 / HT HK HA H3
+            when 2 wins the HA: 
+              if W did not discard on H: 
+                after H2 (__) H9 (__): H2 (__) H9 (__) [6,7,8,9] / H2 S5 H9 HQ / H2 H8 H9 S5 / H2 H8 H9 S5 / H2 H8 H9 D3
+                  if 0 wins the H9: 
+                    after CJ (C_) C8 (C_): CJ (C_) C8 (C_) [7,8,9] / CJ C2 C8 C3 / CJ C2 C8 C3 / CJ CT C8 C2
+                      when 0 wins the CJ: 
+                        after C4 (C_) CK (C_): C4 (C_) CK (C_) [7,8,9] / C4 C6 CK C5 / C4 C5 CK C6 / C4 C9 CK C3
+                          when 2 wins the CK: 
+                            after HJ (HX) D5 (__): HJ (HX) D5 (__) [7,8,9] / HJ HK D5 S7 / HJ HQ D5 D4 / HJ HQ D5 S7
+                              when 3 wins the HK,HQ: 
+                                after (C_) CA (__) DA: (C_) CA (__) DA [8,9] / C7 CA CT DA  / C5 CA D4 DA
+                                  when 0 wins the CA: 
+                                    after D8 (D_) H4 (__): D8 (D_) H4 (__) [8,9] / D8 D4 H4 D7  / D8 D7 H4 S5
+                                      when 2 wins the H4: 
+                                        after H5 (__) CQ (__): H5 (__) CQ (__) [8,9] / H5 S7 CQ DJ  / H5 C6 CQ DT
+                                          when 2 wins the H5: 
+                                            after H7 (__) DK (__): H7 (__) DK (__) [8,9] / H7 C9 DK DT  / H7 C7 DK D9
+                                              when 2 wins the H7: HAND SUCCEEDED FOR: 9
+                                after (D_) D8 (D_) DA: (D_) D8 (D_) DA [7] / D7 D8 D9 DA
+                                  when 2 wins the DA: 
+                                    after H4 (__) DK (__): H4 (__) DK (__) [7] / H4 C7 DK D4
+                                      when 2 wins the H4: 
+                                        after H5 (__) CA (__): H5 (__) CA (__) [7] / H5 DT CA DJ
+                                          when 2 wins the H5: 
+                                            after H7 (__) CQ (__): H7 (__) CQ (__) [7] / H7 C9 CQ CT
+                                              when 2 wins the H7: HAND SUCCEEDED FOR: 7, 8
+                  if 1 wins the HQ: 
+                    after (C_) C8 (CT) CJ: (C_) C8 (CT) CJ [6] / C2 C8 CT CJ
+                      when 0 wins the CJ: 
+                        after C4 (C_) CK (__): C4 (C_) CK (__) [6] / C4 C3 CK D3
+                          when 2 wins the CK: 
+                            after HJ (__) D5 (H_): HJ (__) D5 (H_) [6] / HJ S7 D5 H8
+                              when 2 wins the HJ: 
+                                after DA (D_) D8 (__): DA (D_) D8 (__) [6] / DA D4 D8 C5
+                                  when 2 wins the DA: 
+                                    after H4 (__) DK (__): H4 (__) DK (__) [6] / H4 D7 DK C6
+                                      when 2 wins the H4: 
+                                        after H5 (__) CA (__): H5 (__) CA (__) [6] / H5 DT CA C7
+                                          when 2 wins the H5: 
+                                            after H7 (__) CQ (__): H7 (__) CQ (__) [6] / H7 D9 CQ C9
+                                              when 2 wins the H7: HAND SUCCEEDED FOR: 6
+              if W discarded on H: 
+                after DA (D_) D5 (DT): DA (D_) D5 (DT) [3] / DA D3 D5 DT 
+                  when 2 wins the DA: 
+                    after C8 (C_) CJ (C_): C8 (C_) CJ (C_) [3] / C8 C2 CJ C5 
+                      when 0 wins the CJ: 
+                        after D8 (DJ) H2 (D_): D8 (DJ) H2 (D_) [3] / D8 DJ H2 D4 
+                          when 2 wins the H2: 
+                            after CK (C_) CA (C_): CK (C_) CA (C_) [3] / CK C3 CA C6 
+                              when 0 wins the CA: 
+                                after C4 (HK) H4 (C_): C4 (HK) H4 (C_) [3] / C4 HK H4 C7 
+                                  when 1 wins the HK: 
+                                    after (ST) H5 (__) CQ: (ST) H5 (__) CQ [3] / ST H5 C9 CQ 
+                                      when 2 wins the H5: 
+                                        after H7 (__) H9 (H_): H7 (__) H9 (H_) [3] / H7 CT H9 H3 
+                                          when 0 wins the H9: 
+                                            after DK (H_) HJ (D_): DK (H_) HJ (D_) [3] / DK H8 HJ D9 
+                                              when 2 wins the HJ: 
+          after HT (Hx) H2 (__): HT (Hx) H2 (__) [0,2,4,5,10,11,12,13,14,15] / HT H3 H2 HQ / HT H3 H2 S7 / HT H8 H2 H3 / HT H8 H2 H3 / HT H8 H2 HK
+            if 0 wins the HT: 
+              if W did not discard on H: 
+                after H9 (HK) HA (__): H9 (HK) HA (__) [4,5] / H9 HK HA S5 / H9 HK HA S7
+                  when 2 wins the HA: 
+                    after HJ (__) C4 (HQ): HJ (__) C4 (HQ) [4,5] / HJ C2 C4 HQ / HJ D9 C4 HQ
+                      when 1 wins the HQ: 
+                        after (D_) DA (D_) D5: (D_) DA (D_) D5 [4] / D4 DA D7 D5
+                          when 2 wins the DA: 
+                            after C8 (C_) CJ (C_): C8 (C_) CJ (C_) [4] / C8 C3 CJ C5
+                              when 0 wins the CJ: 
+                                after DK (D_) CK (DT): DK (D_) CK (DT) [4] / DK D9 CK DT
+                                  when 0 wins the DK: 
+                                    after D8 (DJ) H4 (__): D8 (DJ) H4 (__) [4] / D8 DJ H4 C6
+                                      when 2 wins the H4: 
+                                        after H5 (__) CA (__): H5 (__) CA (__) [4] / H5 C7 CA S7
+                                          when 2 wins the H5: 
+                                            after H7 (__) CQ (__): H7 (__) CQ (__) [4] / H7 C9 CQ CT
+                                              when 2 wins the H7: HAND SUCCEEDED FOR: 4, 5
+                        after (S_) H4 (__) D5: (S_) H4 (__) D5 [5] / ST H4 DT D5 
+                          when 2 wins the H4: 
+                            after C8 (C_) CJ (C_): C8 (C_) CJ (C_) [5] / C8 C3 CJ C2 
+                              when 0 wins the CJ: 
+                                after CQ (C_) CK (C_): CQ (C_) CK (C_) [5] / CQ C7 CK C5 
+                                  when 2 wins the CK: 
+                                    after DA (__) D8 (D_): DA (__) D8 (D_) [5] / DA C6 D8 D4 
+                                      when 2 wins the DA: 
+                                        after H5 (__) DK (__): H5 (__) DK (__) [5] / H5 CT DK D7 
+                                          when 2 wins the H5: 
+                                            after H7 (__) CA (__): H7 (__) CA (__) [5] / H7 C9 CA DJ 
+                                              when 2 wins the H7: 
+              if W discarded on H: 
+                after D5 (D_) DA (D_): D5 (D_) DA (D_) [2] / D5 D7 DA D4
+                  when 2 wins the DA: 
+                    after C8 (C_) CJ (C_): C8 (C_) CJ (C_) [2] / C8 C2 CJ C5
+                      when 0 wins the CJ: 
+                        after D8 (D_) H4 (DJ): D8 (D_) H4 (DJ) [2] / D8 D9 H4 DJ
+                          when 2 wins the H4: 
+                            after CK (C_) CA (C_): CK (C_) CA (C_) [2] / CK C3 CA C7
+                              when 0 wins the CA: 
+                                after C4 (__) H5 (C_): C4 (__) H5 (C_) [2] / C4 ST H5 C6
+                                  when 2 wins the H5: 
+                                    after H7 (__) H9 (HQ): H7 (__) H9 (HQ) [2] / H7 C9 H9 HQ
+                                      when 1 wins the HQ: 
+                                        after (H_) HJ (__) CQ: (H_) HJ (__) CQ [2] / H8 HJ DT CQ
+                                          when 2 wins the HJ: 
+                                            after HA (__) DK (HK): HA (__) DK (HK) [2] / HA CT DK HK
+                                              when 2 wins the HA: HAND SUCCEEDED FOR: 2, 3
+            if 3 wins the HK,HQ: 
+              after (C_) CJ (C_) C8: (C_) CJ (C_) C8 [11,12,13,15] / CT CJ C7 C8  / CT CJ C5 C8  / CT CJ C3 C8  / C2 CJ C3 C8 
+                when 0 wins the CJ: 
+                  after H9 (H_) HA (H_): H9 (H_) HA (H_) [11,12,13,15] / H9 HK HA H3  / H9 HK HA H3  / H9 H8 HA HQ  / H9 HK HA H3 
+                    when 2 wins the HA: 
+                      after CK (C_) C4 (__): CK (C_) C4 (__) [11,12,13,15] / CK C2 C4 S5  / CK C2 C4 C6  / CK C2 C4 C5  / CK C5 C4 C7 
+                        when 2 wins the CK: 
+                          after DA (D_) D5 (D_): DA (D_) D5 (D_) [11,12,13,15] / DA D4 D5 D7  / DA D9 D5 D3  / DA D7 D5 D4  / DA D3 D5 DJ 
+                            when 2 wins the DA: 
+                              after HJ (__) D8 (__): HJ (__) D8 (__) [11,12,13,15] / HJ C3 D8 S7  / HJ S5 D8 S7  / HJ DJ D8 S7  / HJ D7 D8 CT 
+                                when 2 wins the HJ: 
+                                  after H4 (__) DK (__): H4 (__) DK (__) [11,12,13,15] / H4 C5 DK DJ  / H4 C3 DK D4  / H4 D9 DK C6  / H4 DT DK S7 
+                                    when 2 wins the H4: 
+                                      after H5 (__) CA (__): H5 (__) CA (__) [11,12,13,15] / H5 C6 CA DT  / H5 DJ CA D7  / H5 DT CA ST  / H5 D9 CA ST 
+                                        when 2 wins the H5: 
+                                          after H7 (__) CQ (__): H7 (__) CQ (__) [11,12,13,15] / H7 C9 CQ D9  / H7 C9 CQ C7  / H7 C9 CQ C7  / H7 C6 CQ C9 
+                                            when 2 wins the H7: 
+              after (D_) D5 (D_) DA: (D_) D5 (D_) DA [0] / DJ D5 D4 DA
+                when 2 wins the DA: 
+                  after HA (H_) H9 (HK): HA (H_) H9 (HK) [0] / HA H8 H9 HK
+                    when 2 wins the HA: 
+                      after C8 (C_) CJ (C_): C8 (C_) CJ (C_) [0] / C8 C5 CJ C2
+                        when 0 wins the CJ: 
+                          after DK (D_) CK (D_): DK (D_) CK (D_) [0] / DK D9 CK D7
+                            when 0 wins the DK: 
+                              after D8 (__) H4 (DT): D8 (__) H4 (DT) [0] / D8 S5 H4 DT
+                                when 2 wins the H4: 
+                                  after HJ (__) C4 (__): HJ (__) C4 (__) [0] / HJ C6 C4 S7
+                                    when 2 wins the HJ: 
+                                      after H5 (__) CA (__): H5 (__) CA (__) [0] / H5 C7 CA ST
+                                        when 2 wins the H5: 
+                                          after H7 (__) CQ (__): H7 (__) CQ (__) [0] / H7 C9 CQ CT
+                                            when 2 wins the H7: HAND SUCCEEDED FOR: 0, 10, 11, 12, 13, 14, 15
+              after (S_) C4 (ST) H4: (S_) C4 (ST) H4 [10,14] / S7 C4 ST H4  / S7 C4 ST H4 
+                when 2 wins the H4: 
+                  after HA (H_) H9 (H_): HA (H_) H9 (H_) [10,14] / HA H3 H9 HQ  / HA HQ H9 H8 
+                    when 2 wins the HA: 
+                      after C8 (C_) CJ (C_): C8 (C_) CJ (C_) [10,14] / C8 C2 CJ C7  / C8 C3 CJ C2 
+                        when 0 wins the CJ: 
+                          after CQ (C_) CK (C_): CQ (C_) CK (C_) [10,14] / CQ C9 CK C3  / CQ C5 CK C6 
+                            when 2 wins the CK: 
+                              after DA (D_) D5 (D_): DA (D_) D5 (D_) [10,14] / DA D9 D5 D3  / DA D7 D5 D3 
+                                when 2 wins the DA: 
+                                  after HJ (__) D8 (__): HJ (__) D8 (__) [10,14] / HJ C5 D8 D4  / HJ CT D8 C7 
+                                    when 2 wins the HJ: 
+                                      after H5 (__) DK (__): H5 (__) DK (__) [10,14] / H5 C6 DK D7  / H5 DT DK D9 
+                                        when 2 wins the H5: 
+                                          after H7 (__) CA (__): H7 (__) CA (__) [10,14] / H7 DJ CA CT  / H7 DJ CA C9 
+                                            when 2 wins the H7: 

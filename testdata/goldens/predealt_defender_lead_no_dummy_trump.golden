@@ -1,0 +1,44 @@
+# Setup: SetPredealtBoards: defender lead multi-suit return without dummy trump
+# Hand 0: S 32; H -; D KQ; C KQ;
+# Hand 1: 
+# Hand 2: S -; H AQ; D A2; C A2;
+# Hand 3: 
+# Unknown cards: S 8; H K43; D JT9; C JT987;
+# Trump: H
+Covers 2/2 (100.0%) [0, 1]
+Cross-Hand Deal Set Summary Report
+Total Deals: 2
+Invariant Rules for 6 card ending:
+  (None)
+Example Play (Board 0):
+  #1 (W) CJ CQ C7 CA*
+  #2 (S) HA* H4 S2 H3
+  #3 (S) HQ HK* S3 DJ
+  #4 (W) CT CK* S8 C2
+  #5 (N) DQ* D9 D2 C8
+  #6 (N) DK DT DA* C9
+
+  after (CJ) CQ (C_) CA: (CJ) CQ (C_) CA [0] / CJ CQ C7 CA
+    when 2 wins the CA: 
+      after HA (H_) S2 (H_): HA (H_) S2 (H_) [0] / HA H4 S2 H3
+        when 2 wins the HA: 
+          after HQ (HK) S3 (__): HQ (HK) S3 (__) [0] / HQ HK S3 DJ
+            when 3 wins the HK: 
+              after (CT) CK (__) C2: (CT) CK (__) C2 [0] / CT CK S8 C2
+                when 0 wins the CK: 
+                  after DQ (D_) D2 (__): DQ (D_) D2 (__) [0] / DQ D9 D2 C8
+                    when 0 wins the DQ: 
+                      after DK (DT) DA (__): DK (DT) DA (__) [0] / DK DT DA C9
+                        when 2 wins the DA: HAND SUCCEEDED FOR: 0
+  after (DJ) DQ (D_) DA: (DJ) DQ (D_) DA [1] / DJ DQ D9 DA
+    when 2 wins the DA: 
+      after HA (H_) S2 (H_): HA (H_) S2 (H_) [1] / HA H3 S2 H4
+        when 2 wins the HA: 
+          after HQ (HK) S3 (__): HQ (HK) S3 (__) [1] / HQ HK S3 CT
+            when 3 wins the HK: 
+              after (C_) CQ (C_) C2: (C_) CQ (C_) C2 [1] / C7 CQ C9 C2
+                when 0 wins the CQ: 
+                  after DK (__) D2 (DT): DK (__) D2 (DT) [1] / DK S8 D2 DT
+                    when 0 wins the DK: 
+                      after CK (__) CA (C_): CK (__) CA (C_) [1] / CK CJ CA C8
+                        when 2 wins the CA: HAND SUCCEEDED FOR: 1

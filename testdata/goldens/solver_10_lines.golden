@@ -1,0 +1,39 @@
+# Setup: Solver10: ConditionalLine for hearts contract mid-trick, Hand 0 on lead
+# Hand 0: S 764; H 32; D K64; C 82;
+# Hand 1: S -; H -; D AQT9872; C J63;
+# Hand 2: S -; H Q7; D 53; C AQT754;
+# Hand 3: S QJT852; H T; D J; C K9;
+# Trump: H
+Covers 1/1 (100.0%) [0]
+Example Play (Board 0):
+  #1 (N) C2 C3 CQ CK*
+  #2 (W) SQ S4 D2 H7*
+  #3 (S) HQ* HT H2 DT
+  #4 (S) D3 DJ* D4 D7
+  #5 (W) SJ* S6 D8 C4
+  #6 (W) S8* S7 D9 C5
+  #7 (W) C9 C8 CJ CA*
+  #8 (S) CT* S2 D6 C6
+  #9 (S) C7* S5 DK DQ
+  #10 (S) D5 ST H3* DA
+
+  after C2 (C_) CQ (CK): C2 (C_) CQ (CK) [0] / C2 C3 CQ CK
+    when 3 wins the CK: 
+      after (SQ) S4 (__) H7: (SQ) S4 (__) H7 [0] / SQ S4 D2 H7
+        when 2 wins the H7: 
+          after HQ (HT) H2 (__): HQ (HT) H2 (__) [0] / HQ HT H2 DT
+            when 2 wins the HQ: 
+              after D3 (DJ) D4 (D_): D3 (DJ) D4 (D_) [0] / D3 DJ D4 D7
+                when 3 wins the DJ: 
+                  after (SJ) S6 (__) C4: (SJ) S6 (__) C4 [0] / SJ S6 D8 C4
+                    when 3 wins the SJ: 
+                      after (S_) S7 (__) C5: (S_) S7 (__) C5 [0] / S8 S7 D9 C5
+                        when 3 wins the S8: 
+                          after (C_) C8 (CJ) CA: (C_) C8 (CJ) CA [0] / C9 C8 CJ CA
+                            when 2 wins the CA: 
+                              after CT (__) D6 (C_): CT (__) D6 (C_) [0] / CT S2 D6 C6
+                                when 2 wins the CT: 
+                                  after C7 (__) DK (__): C7 (__) DK (__) [0] / C7 S5 DK DQ
+                                    when 2 wins the C7: 
+                                      after D5 (__) H3 (DA): D5 (__) H3 (DA) [0] / D5 ST H3 DA
+                                        when 0 wins the H3: HAND SUCCEEDED FOR: 0

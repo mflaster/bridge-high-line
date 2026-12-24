@@ -1,0 +1,42 @@
+# Setup: Preset hand_15_261028 actual_deal (11-card four-hand, cur_trick S2)
+# Hand 0: S -; H T96; D KQ85; C AQJ4;
+# Hand 1: S 752; H K83; D J2; C T32;
+# Hand 2: S 8; H AJ7542; D A6; C K8;
+# Hand 3: S T; H Q; D T9743; C 9765;
+# Trump: H
+Covers 1/1 (100.0%) [0]
+Example Play (Board 0):
+  #1 (E) S2 S8 ST H6*
+  #2 (N) HT H3 HA* HQ
+  #3 (S) H2 D3 H9 HK*
+  #4 (E) D2 D6 D9 DQ*
+  #5 (N) CJ* C2 C8 C5
+  #6 (N) C4 C3 CK* C6
+  #7 (S) HJ* C7 D5 H8
+  #8 (S) DA* D4 D8 DJ
+  #9 (S) H4* D7 DK S5
+  #10 (S) H5* DT CA S7
+  #11 (S) H7* C9 CQ CT
+
+  after (S_) S8 (ST) H6: (S_) S8 (ST) H6 [0] / S2 S8 ST H6
+    when 0 wins the H6: 
+      after HT (H_) HA (HQ): HT (H_) HA (HQ) [0] / HT H3 HA HQ
+        when 2 wins the HA: 
+          after H2 (__) H9 (HK): H2 (__) H9 (HK) [0] / H2 D3 H9 HK
+            when 1 wins the HK: 
+              after (D_) D6 (D_) DQ: (D_) D6 (D_) DQ [0] / D2 D6 D9 DQ
+                when 0 wins the DQ: 
+                  after CJ (C_) C8 (C_): CJ (C_) C8 (C_) [0] / CJ C2 C8 C5
+                    when 0 wins the CJ: 
+                      after C4 (C_) CK (C_): C4 (C_) CK (C_) [0] / C4 C3 CK C6
+                        when 2 wins the CK: 
+                          after HJ (__) D5 (H_): HJ (__) D5 (H_) [0] / HJ C7 D5 H8
+                            when 2 wins the HJ: 
+                              after DA (D_) D8 (DJ): DA (D_) D8 (DJ) [0] / DA D4 D8 DJ
+                                when 2 wins the DA: 
+                                  after H4 (__) DK (__): H4 (__) DK (__) [0] / H4 D7 DK S5
+                                    when 2 wins the H4: 
+                                      after H5 (__) CA (__): H5 (__) CA (__) [0] / H5 DT CA S7
+                                        when 2 wins the H5: 
+                                          after H7 (__) CQ (__): H7 (__) CQ (__) [0] / H7 C9 CQ CT
+                                            when 2 wins the H7: HAND SUCCEEDED FOR: 0

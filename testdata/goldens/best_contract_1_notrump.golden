@@ -1,0 +1,16 @@
+# Setup: BestContract1: NT contract trick distribution, Hand 1 on lead
+# Hand 0: 
+# Hand 1: 
+# Hand 2: S KQJT9; H 3; D A92; C T432;
+# Hand 3: 
+# Unknown cards: S A8765432; H AKQJT9876542; D KQJT876543; C AKQJ98765;
+# Trump: NT
+Average: 9.496000
+  5 tricks: 1
+  6 tricks: 11
+  7 tricks: 25
+  8 tricks: 53
+  9 tricks: 130
+  10 tricks: 188
+  11 tricks: 76
+  12 tricks: 16

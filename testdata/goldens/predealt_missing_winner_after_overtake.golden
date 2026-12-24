@@ -1,0 +1,26 @@
+# Setup: SetPredealtBoards: missing winner after overtake does not confuse Step 2
+# Hand 0: S 6; H -; D AQ2; C -;
+# Hand 1: 
+# Hand 2: S 5; H -; D 543; C -;
+# Hand 3: 
+# Unknown cards: S K84; H -; D KJT97; C -;
+# Trump: NT
+Covers 4/5 (80.0%) [0, 1, 2, 3]
+Cross-Hand Deal Set Summary Report
+Total Deals: 4
+Invariant Rules for 4 card ending:
+  - hand 3 always contains the DK (holds: 80%, success when holds: 100%)
+Example Play (Board 0):
+  #1 (N) S6 SK* S5 S4
+  #2 (E) DT D3 DK DA*
+  #3 (N) DQ* D7 D4 DJ
+  #4 (N) D2 D9* D5 S8
+
+  after S6 (S_) S5 (S_): S6 (S_) S5 (S_) [0,1,2,3] / S6 SK S5 S4 / S6 S8 S5 S4 / S6 S8 S5 S4 / S6 S8 S5 S4
+    when 1 wins the S8,SK: 
+      after (DT) D3 (DK) DA: (DT) D3 (DK) DA [0,1,2,3] / DT D3 DK DA / DT D3 DK DA / DT D3 DK DA / DT D3 DK DA
+        when 0 wins the DA: 
+          after DQ (D_) D4 (DJ): DQ (D_) D4 (DJ) [0,1,2,3] / DQ D7 D4 DJ / DQ D7 D4 DJ / DQ D7 D4 DJ / DQ D7 D4 DJ
+            when 0 wins the DQ: 
+              after D2 (D_) D5 (__): D2 (D_) D5 (__) [0,1,2,3] / D2 D9 D5 S8 / D2 D9 D5 SK / D2 D9 D5 SK / D2 D9 D5 SK
+                when 1 wins the D9: HAND SUCCEEDED FOR: 0, 1, 2, 3

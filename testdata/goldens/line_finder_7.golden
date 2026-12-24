@@ -1,0 +1,80 @@
+# Setup: LineFinder7: lines for spade contract, Hand 0 on lead
+# Hand 0: S -; H Q7; D KQT9; C A;
+# Hand 1: 
+# Hand 2: S -; H KJ98; D 2; C T9;
+# Hand 3: 
+# Unknown cards: S -; H AT54; D AJ876543; C Q5;
+# Trump: S
+Covers 5/20 (25.0%) [3, 5, 13, 15, 18]
+Cross-Hand Deal Set Summary Report
+Total Deals: 5
+Invariant Rules for 7 card ending:
+  - AndInvariant(W has the DJ, both hands always contain Heart $honor) (holds: 20%, success when holds: 100%)
+  - AndInvariant(hand 3 always contains Diamond $honor, the hand with the CQ also has the DA) (holds: 20%, success when holds: 100%)
+Example Play (Board 15):
+  #1 (N) CA* C5 CT CQ
+  #2 (N) H7 H5 HJ HA*
+  #3 (W) H4 HQ HT HK*
+  #4 (S) H8* D4 DT D3
+  #5 (S) C9* D6 D9 D5
+  #6 (S) D2 DJ DQ* D7
+  #7 (N) DK D8 H9 DA*
+Example Failed Play (Board 7):
+  #1 (N) CA* D3 CT C5
+  #2 (N) H7 H4 HJ* H5
+  #3 (S) C9 CQ* DT D4
+
+  after CA (C_) CT (C_): CA (C_) CT (C_) [1,3,5,6,11,13,14,15,16,17,18] / CA CQ CT C5  / CA C5 CT CQ / CA CQ CT C5 / CA CQ CT C5  / CA CQ CT C5 
+    when 0 wins the CA: 
+      after H7 (H<A) HJ (H_): H7 (H<A) HJ (H_) [3,5,6,11,14,15,16,17,18] / H7 H4 HJ HA / H7 H4 HJ H5 / H7 H4 HJ H5  / H7 H5 HJ H4  / H7 HT HJ H4 
+        if 2 wins the HJ: 
+          after C9 (__) DT (__): C9 (__) DT (__) [5,6,11,14,16,17] / C9 HT DT D4 / C9 D4 DT HT  / C9 D3 DT D4  / C9 H5 DT D5  / C9 H5 DT D3 
+            when 2 wins the C9: 
+              after D2 (D_) DQ (D_): D2 (D_) DQ (D_) [5,6,11,14,16,17] / D2 D3 DQ DA / D2 D6 DQ D3  / D2 D6 DQ D5  / D2 D4 DQ D3  / D2 D6 DQ D4 
+                if 0 wins the DQ: 
+                  after HQ (HA) H8 (__): HQ (HA) H8 (__) [6,11,14,16] / HQ HA H8 D7  / HQ HA H8 HT  / HQ HA H8 D7  / HQ HA H8 D7 
+                    when 1 wins the HA: 
+                      after (D_) HK (DA) D9: (D_) HK (DA) D9 [6,11,14,16] / D5 HK DA D9  / D8 HK DA D9  / DJ HK DA D9  / D5 HK DA D9 
+                        when 3 wins the DA: 
+                          after (D_) DK (D_) H9: (D_) DK (D_) H9 [6,11,14,16] / D8 DK DJ H9  / D7 DK DJ H9  / D8 DK D6 H9  / DJ DK D8 H9 
+                            when 0 wins the DK: 
+                if 1 wins the DA: 
+                  after (D_) H8 (D_) DK: (D_) H8 (D_) DK [5,17] / D6 H8 DJ DK / D4 H8 D6 DK 
+                    when 0 wins the DK: 
+                      after D9 (D_) H9 (D_): D9 (D_) H9 (D_) [5,17] / D9 D7 H9 D5 / D9 D8 H9 D7 
+                        when 0 wins the D9: 
+                          after HQ (HA) HK (__): HQ (HA) HK (__) [5,17] / HQ HA HK D8 / HQ HA HK HT 
+                            when 1 wins the HA: HAND SUCCEEDED FOR: 5
+        if 3 wins the HA: 
+          after (DA) DT (D_) D2: (DA) DT (D_) D2 [3] / DA DT D3 D2
+            when 3 wins the DA: 
+              after (D_) D9 (D_) H8: (D_) D9 (D_) H8 [3] / D4 D9 D6 H8
+                when 0 wins the D9: 
+                  after DQ (D_) C9 (D_): DQ (D_) C9 (D_) [3] / DQ D8 C9 D5
+                    when 0 wins the DQ: 
+                      after HQ (H_) H9 (__): HQ (H_) H9 (__) [3] / HQ H5 H9 D7
+                        when 0 wins the HQ: 
+                          after DK (__) HK (DJ): DK (__) HK (DJ) [3] / DK HT HK DJ
+                            when 0 wins the DK: HAND SUCCEEDED FOR: 3
+          after (H_) HQ (H_) HK: (H_) HQ (H_) HK [15,18] / H4 HQ HT HK / HT HQ H5 HK
+            when 2 wins the HK: 
+              after H8 (__) DT (__): H8 (__) DT (__) [15,18] / H8 D4 DT D3 / H8 D3 DT D5
+                when 2 wins the H8: 
+                  after C9 (__) D9 (__): C9 (__) D9 (__) [15,18] / C9 D6 D9 D5 / C9 D4 D9 D6
+                    when 2 wins the C9: 
+                      after D2 (D_) DQ (D_): D2 (D_) DQ (D_) [15,18] / D2 DJ DQ D7 / D2 D8 DQ D7
+                        when 0 wins the DQ: 
+                          after DK (D_) H9 (DA): DK (D_) H9 (DA) [15,18] / DK D8 H9 DA / DK DJ H9 DA
+                            when 3 wins the DA: HAND SUCCEEDED FOR: 15, 18
+      after H7 (HA) H8 (H_): H7 (HA) H8 (H_) [13] / H7 HA H8 H4
+        when 1 wins the HA: 
+          after (D_) D2 (DA) DT: (D_) D2 (DA) DT [13] / D3 D2 DA DT
+            when 3 wins the DA: 
+              after (H_) HQ (__) H9: (H_) HQ (__) H9 [13] / H5 HQ D4 H9
+                when 0 wins the HQ: 
+                  after DQ (D_) C9 (D_): DQ (D_) C9 (D_) [13] / DQ D5 C9 D6
+                    when 0 wins the DQ: 
+                      after DK (D_) HK (DJ): DK (D_) HK (DJ) [13] / DK D7 HK DJ
+                        when 0 wins the DK: 
+                          after D9 (D_) HJ (__): D9 (D_) HJ (__) [13] / D9 D8 HJ HT
+                            when 0 wins the D9: HAND SUCCEEDED FOR: 13

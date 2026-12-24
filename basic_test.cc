@@ -6,6 +6,8 @@
 #include "deal.h"
 #include "card.h"
 #include "hand.h"
+#include "interface_dds.h"
+#include "line_finder.h"
 #include "solver.h"
 
 TEST(BasicTest, StrJoin) {
@@ -761,282 +763,225 @@ TEST(BasicTest, Solver6) {
   std::cout << "Total iterations: " << num_solver_iters() << "\n";
 }
 
+namespace {
+void RunFourHandLineFinderTest(const std::vector<uint64_t> &hands,
+                               int leader, Suit trump,
+                               int expected_ns_tricks,
+                               const std::string &golden_file,
+                               const std::string &description,
+                               const std::vector<CardType> &cur_trick = {}) {
+  BoardState bs;
+  bs.SetHands(hands);
+  bs.SetTrump(trump);
+  bs.SetLead(leader);
+  bs.MarkMissingCardsAsPlayed();
+  for (CardType ct : cur_trick) {
+    bs.PlayCard(bs.CurPlayer(), ct);
+  }
+  int tricks_remaining =
+      CountCardsInHand(bs.GetHand(bs.CurPlayer()) & ~bs.played_cards());
+  int side_tricks = FindOptimalTricks(bs);
+  int ns_tricks = (bs.CurPlayer() % 2 == 0)
+                      ? side_tricks
+                      : std::max(0, tricks_remaining - side_tricks);
+  if (expected_ns_tricks >= 0) {
+    ASSERT_EQ(ns_tricks, expected_ns_tricks);
+  }
+  int target = (expected_ns_tricks >= 0) ? expected_ns_tricks : ns_tricks;
+
+  LineFinder lf(1);
+  std::vector<ConditionalLine> lines =
+      lf.Solve(target, hands, /*unknown_cards=*/0, leader, trump, cur_trick);
+  ASSERT_FALSE(lines.empty());
+  EXPECT_EQ(lines[0].CoveredBoards(), 1);
+  EXPECT_FALSE(lines[0].has_summary());
+  REQUIRE_GOLDEN_LINE_RESULT(lines, golden_file, hands, trump, description);
+}
+}  // namespace
+
 TEST(BasicTest, Solver7) {
   std::cout << "Solver7" << "\n";
   srand48(0);
-  std::vector<uint64_t> hands;
-  hands.push_back(ParseHand("H Q7; D KQT9; C A; "));
-  hands.push_back(ParseHand("H T5; D A754; C Q; "));
-  hands.push_back(ParseHand("H KJ98; D 2; C T9; "));
-  hands.push_back(ParseHand("H A4; D J863; C 5; "));
-
-  BoardState bs;
-  bs.SetHands(hands);
-  bs.SetLead(0);
-  OptimalLines lines;
-  ASSERT_TRUE(MostTricksCanBeWon(bs, 1, nullptr, &lines) == 2);
-  PrintOutResults(lines);
-  std::cout << "Total iterations: " << num_solver_iters() << "\n";
-  ASSERT_TRUE(num_solver_iters_str() == "262K");
-  REQUIRE_GOLDEN_LINE_RESULT(lines, "solver_7_lines.golden", hands, "Solver7: optimal lines for 7-trick layout, Hand 0 on lead");
+  std::vector<uint64_t> hands = {
+      ParseHand("H Q7; D KQT9; C A; "),
+      ParseHand("H T5; D A754; C Q; "),
+      ParseHand("H KJ98; D 2; C T9; "),
+      ParseHand("H A4; D J863; C 5; "),
+  };
+  RunFourHandLineFinderTest(
+      hands, /*leader=*/0, NOTRUMP, /*expected_ns_tricks=*/5,
+      "solver_7_lines.golden",
+      "Solver7: ConditionalLine for 7-trick layout, Hand 0 on lead");
 }
 
 TEST(BasicTest, DISABLED_Solver8) {
   std::cout << "Solver8" << "\n";
   srand48(0);
-  std::vector<uint64_t> hands;
-  hands.push_back(ParseHand("H Q7; D KQT9; C A2; "));
-  hands.push_back(ParseHand("H T5; D A754; C Q3; "));
-  hands.push_back(ParseHand("H KJ98; D 2; C T94; "));
-  hands.push_back(ParseHand("H A4; D J863; C 56; "));
-
-  BoardState bs;
-  bs.SetHands(hands);
-  bs.SetLead(0);
-  // 7.3B iterations
-  OptimalLines lines;
-  ASSERT_TRUE(MostTricksCanBeWon(bs, 1, nullptr, &lines) == 3);  // ???
-  PrintOutResults(lines);
-  std::cout << "Total iterations: " << num_solver_iters() << "\n";
-  ASSERT_TRUE(num_solver_iters_str() == "1M");
-  REQUIRE_GOLDEN_LINE_RESULT(lines, "solver_8_lines.golden", hands, "Solver8: optimal lines for solver8 layout, Hand 0 on lead");
+  std::vector<uint64_t> hands = {
+      ParseHand("H Q7; D KQT9; C A2; "),
+      ParseHand("H T5; D A754; C Q3; "),
+      ParseHand("H KJ98; D 2; C T94; "),
+      ParseHand("H A4; D J863; C 56; "),
+  };
+  RunFourHandLineFinderTest(
+      hands, /*leader=*/0, NOTRUMP, /*expected_ns_tricks=*/5,
+      "solver_8_lines.golden",
+      "Solver8: ConditionalLine for solver8 layout, Hand 0 on lead");
 }
 
 TEST(BasicTest, DISABLED_Solver8b) {
   std::cout << "Solver8b" << "\n";
   srand48(0);
-  std::vector<uint64_t> hands;
-  hands.push_back(ParseHand("H Q7; D KQT9; C A2; "));
-  hands.push_back(ParseHand("H A4; D J863; C 56; "));
-  hands.push_back(ParseHand("H KJ98; D 2; C T94; "));
-  hands.push_back(ParseHand("H T5; D A754; C Q3; "));
-
-  BoardState bs;
-  bs.SetHands(hands);
-  bs.SetLead(0);
-  // 7.3B iterations
-  OptimalLines lines;
-  ASSERT_TRUE(MostTricksCanBeWon(bs, 1, nullptr, &lines) == 3);  // ???
-  PrintOutResults(lines);
-  std::cout << "Total iterations: " << num_solver_iters() << "\n";
-  ASSERT_TRUE(num_solver_iters_str() == "1M");
-  REQUIRE_GOLDEN_LINE_RESULT(lines, "solver_8b_lines.golden", hands, "Solver8b: optimal lines for solver8b layout, Hand 0 on lead");
+  std::vector<uint64_t> hands = {
+      ParseHand("H Q7; D KQT9; C A2; "),
+      ParseHand("H A4; D J863; C 56; "),
+      ParseHand("H KJ98; D 2; C T94; "),
+      ParseHand("H T5; D A754; C Q3; "),
+  };
+  RunFourHandLineFinderTest(
+      hands, /*leader=*/0, NOTRUMP, /*expected_ns_tricks=*/5,
+      "solver_8b_lines.golden",
+      "Solver8b: ConditionalLine for solver8b layout, Hand 0 on lead");
 }
 
 TEST(BasicTest, DISABLED_Solver8c) {
   std::cout << "Solver8c" << "\n";
   srand48(0);
-  std::vector<uint64_t> hands;
-  hands.push_back(ParseHand("H Q7; D KQT9; C A2; "));
-  hands.push_back(ParseHand("H A4; D J863; C 56; "));
-  hands.push_back(ParseHand("H KJ98; D 2; C T94; "));
-  hands.push_back(ParseHand("H T52; D A754; C Q; "));
-
-  BoardState bs;
-  bs.SetHands(hands);
-  bs.SetLead(0);
-  // 7.3B iterations
-  OptimalLines lines;
-  int ans = MostTricksCanBeWon(bs, 1, nullptr, &lines);
-  PrintOutResults(lines);
-  std::cout << "Total iterations: " << num_solver_iters() << "\n";
-  ASSERT_TRUE(num_solver_iters_str() == "1M");
-  ASSERT_TRUE(ans == 2);
-  REQUIRE_GOLDEN_LINE_RESULT(lines, "solver_8c_lines.golden", hands, "Solver8c: optimal lines for solver8c layout, Hand 0 on lead");
+  std::vector<uint64_t> hands = {
+      ParseHand("H Q7; D KQT9; C A2; "),
+      ParseHand("H A4; D J863; C 56; "),
+      ParseHand("H KJ98; D 2; C T94; "),
+      ParseHand("H T52; D A754; C Q; "),
+  };
+  RunFourHandLineFinderTest(
+      hands, /*leader=*/0, NOTRUMP, /*expected_ns_tricks=*/6,
+      "solver_8c_lines.golden",
+      "Solver8c: ConditionalLine for solver8c layout, Hand 0 on lead");
 }
 
 TEST(BasicTest, Solver9) {
   std::cout << "Solver9" << "\n";
   srand48(0);
-  std::vector<uint64_t> hands;
-  hands.push_back(ParseHand("S KQJ; H KQJ; D KQJ"));
-  hands.push_back(ParseHand("S AT8; H AT8; D 876; "));
-  hands.push_back(ParseHand("C AKQJT9876"));
-  hands.push_back(ParseHand("S 976; H 976; D AT9; "));
-
-  BoardState bs;
-  bs.SetHands(hands);
-  bs.SetLead(0);
-  OptimalLines lines;
-  ASSERT_TRUE(MostTricksCanBeWon(bs, 0, nullptr, &lines) == 6);
-  PrintOutResults(lines);
-  std::cout << "Total iterations: " << num_solver_iters() << "\n";
-  REQUIRE_GOLDEN_LINE_RESULT(lines, "solver_9_lines.golden", hands, "Solver9: optimal lines for 9-trick layout, Hand 0 on lead");
+  std::vector<uint64_t> hands = {
+      ParseHand("S KQJ; H KQJ; D KQJ"),
+      ParseHand("S AT8; H AT8; D 876; "),
+      ParseHand("C AKQJT9876"),
+      ParseHand("S 976; H 976; D AT9; "),
+  };
+  RunFourHandLineFinderTest(
+      hands, /*leader=*/0, NOTRUMP, /*expected_ns_tricks=*/6,
+      "solver_9_lines.golden",
+      "Solver9: ConditionalLine for 9-trick layout, Hand 0 on lead");
 }
 
 TEST(BasicTest, DISABLED_Solver9b) {
   std::cout << "Solver9b" << "\n";
   srand48(0);
-  std::vector<uint64_t> hands;
-  hands.push_back(ParseHand("S -; H T8; D KQT9; C Q94; "));
-  hands.push_back(ParseHand("S -; H Q; D A754; C A765; "));
-  hands.push_back(ParseHand("S AJ; H KJ976; D -; C KJ; "));
-  hands.push_back(ParseHand("S T; H A54; D J86; C T8; "));
-
-  BoardState bs;
-  bs.SetHands(hands);
-  bs.SetLead(0);
-  OptimalLines lines;
-  ASSERT_TRUE(MostTricksCanBeWon(bs, 0, nullptr, &lines) == 6);  // ??
-  PrintOutResults(lines);
-  std::cout << "Total iterations: " << num_solver_iters() << "\n";
+  std::vector<uint64_t> hands = {
+      ParseHand("S -; H T8; D KQT9; C Q94; "),
+      ParseHand("S -; H Q; D A754; C A765; "),
+      ParseHand("S AJ; H KJ976; D -; C KJ; "),
+      ParseHand("S T; H A54; D J86; C T8; "),
+  };
+  RunFourHandLineFinderTest(
+      hands, /*leader=*/0, NOTRUMP, /*expected_ns_tricks=*/6,
+      "solver_9b_lines.golden",
+      "Solver9b: ConditionalLine for 9-trick layout, Hand 0 on lead");
 }
 
 TEST(BasicTest, DISABLED_Solver10) {
   std::cout << "Solver10" << "\n";
   srand48(0);
-  std::vector<uint64_t> hands;
-  hands.push_back(ParseHand("S 764; H 32; D K64; C 82"));
-  hands.push_back(ParseHand("S -; H -; D AQT9872; C J63"));
-  hands.push_back(ParseHand("S -; H Q7; D 53; C AQT754"));
-  hands.push_back(ParseHand("S QJT852; H T; DJ; C K9"));
-
-  // MostTricksCanBeWon solved after 1,272,988,688 with cache having 36,731,221
-  // 262.144u 0.832s 4:23.15 99.9%   0+0k 0+0io 0pf+0w
-
-  BoardState bs;
-  bs.SetHands(hands);
-  bs.SetLead(0);
-  bs.SetTrump(HEARTS);
-  bs.PlayCard(0, Card::ParseStringCard("C2"));
-  bs.PlayCard(1, Card::ParseStringCard("C3"));
-  bs.PlayCard(2, Card::ParseStringCard("CQ"));
-  std::string seq;
-  OptimalLines lines;
-  ASSERT_TRUE(MostTricksCanBeWon(bs, 0, &seq, &lines) == 6);  // ??
-  PrintOutResults(lines);
-  std::cout << "Total iterations: " << num_solver_iters() << "\n";
-  ASSERT_TRUE(num_solver_iters_str() == "11M");
-  std::cout << "Line: " << seq << "\n";
-  REQUIRE_GOLDEN_LINE_RESULT(seq, "solver_10_seq.golden", hands, HEARTS, "Solver10: optimal play sequence for hearts contract, Hand 0 on lead");
-  REQUIRE_GOLDEN_LINE_RESULT(lines, "solver_10_lines.golden", hands, HEARTS, "Solver10: optimal lines for hearts contract, Hand 0 on lead");
-  // MostTricksCanBeWon solved after 7111325 with cache having 206653
-  // 0.952u 0.004s 0:00.95 100.0%    0+0k 0+0io 0pf+0w
+  std::vector<uint64_t> hands = {
+      ParseHand("S 764; H 32; D K64; C 82"),
+      ParseHand("S -; H -; D AQT9872; C J63"),
+      ParseHand("S -; H Q7; D 53; C AQT754"),
+      ParseHand("S QJT852; H T; DJ; C K9"),
+  };
+  std::vector<CardType> cur_trick = {
+      Card::ParseStringCard("C2"),
+      Card::ParseStringCard("C3"),
+      Card::ParseStringCard("CQ"),
+  };
+  RunFourHandLineFinderTest(
+      hands, /*leader=*/0, HEARTS, /*expected_ns_tricks=*/6,
+      "solver_10_lines.golden",
+      "Solver10: ConditionalLine for hearts contract mid-trick, Hand 0 on lead",
+      cur_trick);
 }
 
-#if 0
 TEST(BasicTest, Solver11) {
   std::cout << "Solver11" << "\n";
   srand48(0);
-  std::vector<uint64_t> hands;
-  hands.push_back(ParseHand("S 94; H T8; D KQT9; C Q94; "));
-  hands.push_back(ParseHand("S KQ; H Q; D A754; C A765; "));
-  hands.push_back(ParseHand("S AJ86; H KJ976; D -; C KJ; "));
-  hands.push_back(ParseHand("S T75; H A54; D J86; C T8; "));
-
-  BoardState bs;
-  bs.SetHands(hands);
-  bs.SetLead(0);
-  std::string seq;
-  ASSERT_TRUE(MostTricksCanBeWon(bs, 0, &seq) == 7);  // ??
-  std::cout << "Total iterations: " << num_solver_iters() << "\n";
-  // MostTricksCanBeWon solved after 8,709,766,653 with cache having 192,416,041
-  // 1473.068u 5.119s 24:39.18 99.9% 0+0k 0+0io 0pf+0w
-
-  // After better memoization:
-  // MostTricksCanBeWon solved after 216,685,432 with cache having 4,028,049
-  // 35.411u 0.072s 0:35.49 99.9%    0+0k 0+0io 0pf+0w
+  std::vector<uint64_t> hands = {
+      ParseHand("S 94; H T8; D KQT9; C Q94; "),
+      ParseHand("S KQ; H Q; D A754; C A765; "),
+      ParseHand("S AJ86; H KJ976; D -; C KJ; "),
+      ParseHand("S T75; H A54; D J86; C T8; "),
+  };
+  RunFourHandLineFinderTest(
+      hands, /*leader=*/0, NOTRUMP, /*expected_ns_tricks=*/7,
+      "solver_11_lines.golden",
+      "Solver11: ConditionalLine for 11-card NT deal, Hand 0 on lead");
 }
 
 TEST(BasicTest, Solver12) {
   std::cout << "Solver12" << "\n";
   srand48(0);
-  std::vector<uint64_t> hands;
-  hands.push_back(ParseHand("S 4; H T83; D KQT93; C Q93; "));
-  hands.push_back(ParseHand("S KQ9; H Q; D A754; C A765; "));
-  hands.push_back(ParseHand("S AJ863; H KJ976; D -; C KJ; "));
-  hands.push_back(ParseHand("S T75; H A54; D J86; C T84; "));
-
-  BoardState bs;
-  bs.SetHands(hands);
-  bs.SetLead(0);
-  int dd = MostTricksCanBeWon(bs, 0, nullptr);
-  std::cout << "MostTricksCanBeWon " << dd << "\n";
-  ASSERT_TRUE(dd == 7);
-  std::cout << "Total iterations: " << num_solver_iters_str() << "\n";
-  // MostTricksCanBeWon solved after 3,454,569,914 with cache having 45,501,969
-  // 762.230u 1.336s 12:43.95 99.9%  0+0k 0+0io 0pf+0w
-
-  // After intervening-played-cards opt:
-  // MostTricksCanBeWon solved after 3,430,497,387 with cache having 45,521,646
-  // 773.691u 1.416s 12:55.52 99.9%  0+0k 0+0io 0pf+0w
+  std::vector<uint64_t> hands = {
+      ParseHand("S 4; H T83; D KQT93; C Q93; "),
+      ParseHand("S KQ9; H Q; D A754; C A765; "),
+      ParseHand("S AJ863; H KJ976; D -; C KJ; "),
+      ParseHand("S T75; H A54; D J86; C T84; "),
+  };
+  RunFourHandLineFinderTest(
+      hands, /*leader=*/0, NOTRUMP, /*expected_ns_tricks=*/7,
+      "solver_12_lines.golden",
+      "Solver12: ConditionalLine for 12-card NT deal, Hand 0 on lead");
 }
 
 TEST(BasicTest, Solver13) {
   // Hand 1, 3/8/23
   std::cout << "Solver13" << "\n";
   srand48(0);
-  std::vector<uint64_t> hands;
-  hands.push_back(ParseHand("S KQ96; HA; DJK93; CT982"));
-  hands.push_back(ParseHand("S T542; HKJ5; DA652; CK7"));
-  hands.push_back(ParseHand("S3; HQ8743; DQ74; CAQJ3"));
-  hands.push_back(ParseHand("S AJ87; HT962; DT8; C654"));
-
-  BoardState bs;
-  bs.SetHands(hands);
-  bs.SetLead(1);
-  bs.SetTrump(CLUBS);
-  int dd = MostTricksCanBeWon(bs, 0, nullptr);
-  std::cout << "dd is " << dd << "\n";
-  std::cout << "Total iterations: " << num_solver_iters_str() << "\n";
-  ASSERT_TRUE(dd == 10);
-  // MostTricksCanBeWon solved after 4,353,698,625 with cache having 65,178,868
-  // 912.467u 1.884s 15:14.83 99.9%  0+0k 0+0io 0pf+0w
-
-  // After intervening-played-cards opt:
-  // MostTricksCanBeWon solved after 4,320,251,791 with cache having 65,178,868
-  // 1046.598u 2.031s 17:29.39 99.9% 0+0k 0+0io 0pf+0w
-
-  // Total iterations: 5B
-  // 1173.141u 1.887s 19:35.69 99.9% 0+0k 0+0io 0pf+0w
-
+  std::vector<uint64_t> hands = {
+      ParseHand("S KQ96; HA; DJK93; CT982"),
+      ParseHand("S T542; HKJ5; DA652; CK7"),
+      ParseHand("S3; HQ8743; DQ74; CAQJ3"),
+      ParseHand("S AJ87; HT962; DT8; C654"),
+  };
+  RunFourHandLineFinderTest(
+      hands, /*leader=*/1, CLUBS, /*expected_ns_tricks=*/10,
+      "solver_13_lines.golden",
+      "Solver13: ConditionalLine for 52-card clubs deal, Hand 1 on lead");
 }
 
 TEST(BasicTest, Solver13b) {
   std::cout << "Solver13b" << "\n";
   srand48(0);
-  std::vector<uint64_t> hands;
-  hands.push_back(ParseHand("S 42; H T82; D KQT93; C Q92; "));
-  hands.push_back(ParseHand("S KQ9; H Q3; D A754; C A765; "));
-  hands.push_back(ParseHand("S AJ863; H KJ976; D -; C KJ3; "));
-  hands.push_back(ParseHand("S T75; H A54; D J862; C T84; "));
-
-  BoardState bs;
-  bs.SetHands(hands);
-  bs.SetLead(0);
-  bs.SetTrump(NOTRUMP);
-  int dd = MostTricksCanBeWon(bs, 0, nullptr);
-  std::cout << "dd is " << dd << "\n";
-  ASSERT_TRUE(dd >= 5);
-  std::cout << "Total iterations: " << num_solver_iters_str() << "\n";
-  // MostTricksCanBeWon solved 27,785,173,522 with cache having 330,146,725
-  // 1hr 40.
-
-  // Total iterations: 32B
-  // 7074.347u 10.050s 1:58:07.25 99.9%      0+0k 3640+0io 21pf+0w
+  std::vector<uint64_t> hands = {
+      ParseHand("S 42; H T82; D KQT93; C Q92; "),
+      ParseHand("S KQ9; H Q3; D A754; C A765; "),
+      ParseHand("S AJ863; H KJ976; D -; C KJ3; "),
+      ParseHand("S T75; H A54; D J862; C T84; "),
+  };
+  RunFourHandLineFinderTest(
+      hands, /*leader=*/0, NOTRUMP, /*expected_ns_tricks=*/9,
+      "solver_13b_lines.golden",
+      "Solver13b: ConditionalLine for 52-card NT deal, Hand 0 on lead");
 }
 
 TEST(BasicTest, Solver13c) {
   std::cout << "Solver13c" << "\n";
   srand48(0);
-  std::vector<uint64_t> hands;
-  hands.push_back(ParseHand("S 42; H T82; D KQT93; C Q92; "));
-  hands.push_back(ParseHand("S KQ9; H Q3; D A754; C A765; "));
-  hands.push_back(ParseHand("S AJ863; H KJ976; D -; C KJ3; "));
-  hands.push_back(ParseHand("S T75; H A54; D J862; C T84; "));
-
-  BoardState bs;
-  bs.SetHands(hands);
-  bs.SetLead(1);
-  bs.SetTrump(HEARTS);
-  int dd = MostTricksCanBeWon(bs, 0, nullptr);
-  std::cout << "dd is " << dd << "\n";
-  ASSERT_TRUE(dd >= 5);
-  std::cout << "Total iterations: " << num_solver_iters_str() << "\n";
-  // MostTricksCanBeWon solved 27,785,173,522 with cache having 330,146,725
-  // 1hr 40.
-
-  // Total iterations: 32B
-  // 7074.347u 10.050s 1:58:07.25 99.9%      0+0k 3640+0io 21pf+0w
+  std::vector<uint64_t> hands = {
+      ParseHand("S 42; H T82; D KQT93; C Q92; "),
+      ParseHand("S KQ9; H Q3; D A754; C A765; "),
+      ParseHand("S AJ863; H KJ976; D -; C KJ3; "),
+      ParseHand("S T75; H A54; D J862; C T84; "),
+  };
+  RunFourHandLineFinderTest(
+      hands, /*leader=*/1, HEARTS, /*expected_ns_tricks=*/9,
+      "solver_13c_lines.golden",
+      "Solver13c: ConditionalLine for 52-card hearts deal, Hand 1 on lead");
 }
-#endif
