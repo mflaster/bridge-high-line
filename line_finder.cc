@@ -1687,6 +1687,7 @@ void EvaluateFinalistLinesOutOfSample(
 
 void PopulateDealSummaries(const std::vector<BoardState> &boards,
                            const std::set<int> &board_offsets,
+                           uint64_t unknown_cards,
                            int num_iters, int min_tricks, int num_threads,
                            std::vector<ConditionalLine> *lines) {
   if (lines->empty()) return;
@@ -1755,6 +1756,18 @@ void PopulateDealSummaries(const std::vector<BoardState> &boards,
       }
     }
   }
+  uint64_t fixed_hand1 = 0;
+  uint64_t fixed_hand2 = 0;
+  if (!boards.empty()) {
+    int sample_idx = board_offsets.empty() ? 0 : *board_offsets.begin();
+    const BoardState &sb =
+        (sample_idx >= 0 && sample_idx < static_cast<int>(boards.size()))
+            ? boards[sample_idx]
+            : boards[0];
+    fixed_hand1 = sb.RemainingHand(1) & ~unknown_cards;
+    fixed_hand2 = sb.RemainingHand(3) & ~unknown_cards;
+  }
+
   CrossHandDealSetSummarizer summarizer;
   for (size_t line_idx = 0; line_idx < lines->size(); ++line_idx) {
     if (LineFinder::IsStopRequested()) break;
@@ -1764,8 +1777,9 @@ void PopulateDealSummaries(const std::vector<BoardState> &boards,
     covered_deals.reserve(covered.size());
     for (int b_idx : covered) {
       if (b_idx >= 0 && b_idx < static_cast<int>(boards.size())) {
-        covered_deals.emplace_back(boards[b_idx].GetHand(1),
-                                   boards[b_idx].GetHand(3));
+        covered_deals.emplace_back(
+            boards[b_idx].RemainingHand(1) & unknown_cards,
+            boards[b_idx].RemainingHand(3) & unknown_cards);
       }
     }
 
@@ -1775,8 +1789,9 @@ void PopulateDealSummaries(const std::vector<BoardState> &boards,
         continue;
       }
       if (covered.find(b_idx) == covered.end()) {
-        failure_deals.emplace_back(boards[b_idx].GetHand(1),
-                                   boards[b_idx].GetHand(3));
+        failure_deals.emplace_back(
+            boards[b_idx].RemainingHand(1) & unknown_cards,
+            boards[b_idx].RemainingHand(3) & unknown_cards);
       }
     }
 
@@ -1786,7 +1801,8 @@ void PopulateDealSummaries(const std::vector<BoardState> &boards,
                                  std::to_string(lines->size()) + ")...");
       try {
         line.set_summary(summarizer.Summarize(
-            covered_deals, "hand 1", "hand 3", &line, &failure_deals));
+            covered_deals, "hand 1", "hand 3", &line, &failure_deals,
+            /*is_failure_mode=*/false, fixed_hand1, fixed_hand2));
       } catch (const std::exception &e) {
         LOG(WARNING) << "Failed to summarize line: " << e.what();
       }
@@ -1799,7 +1815,7 @@ void PopulateDealSummaries(const std::vector<BoardState> &boards,
       try {
         line.set_failure_summary(summarizer.Summarize(
             failure_deals, "hand 1", "hand 3", &line, &covered_deals,
-            /*is_failure_mode=*/true));
+            /*is_failure_mode=*/true, fixed_hand1, fixed_hand2));
       } catch (const std::exception &e) {
         LOG(WARNING) << "Failed to summarize failure line: " << e.what();
       }
@@ -2389,8 +2405,8 @@ std::vector<ConditionalLine> LineFinder::Solve(
   }
 
   auto start_invariant = std::chrono::high_resolution_clock::now();
-  PopulateDealSummaries(boards, board_offsets, num_iters_, min_tricks,
-                        effective_threads, &ans);
+  PopulateDealSummaries(boards, board_offsets, unknown_cards, num_iters_,
+                        min_tricks, effective_threads, &ans);
   auto end_invariant = std::chrono::high_resolution_clock::now();
   invariant_ms_ = std::chrono::duration<double, std::milli>(
       end_invariant - start_invariant).count();

@@ -3664,23 +3664,36 @@ void ConditionalLine::ApplyRescoredBoards(
 }
 
 
-int ConditionalLine::ResultsOnHand(const PairedDeal &deal) const {
+int ConditionalLine::ResultsOnHand(const PairedDeal &deal,
+                                   uint64_t fixed_hand1,
+                                   uint64_t fixed_hand2) const {
   if (!has_sample_board_) {
     return 0;
   }
   BoardState bs = sample_board_;
   std::vector<uint64_t> hands(4);
-  hands[0] = sample_board_.GetHand(0);
-  hands[1] = deal.hand1;
-  hands[2] = sample_board_.GetHand(2);
-  hands[3] = deal.hand2;
+  hands[0] = sample_board_.RemainingHand(0);
+  hands[1] = deal.hand1 | fixed_hand1;
+  hands[2] = sample_board_.RemainingHand(2);
+  hands[3] = deal.hand2 | fixed_hand2;
+
+  int leader = sample_board_.cur_trick_leader();
+  int num_trick_cards = sample_board_.CardsPlayedThisTrick();
+  for (int i = 0; i < num_trick_cards; ++i) {
+    int player = (leader + i) % 4;
+    hands[player] |= sample_board_.trick_cards_played()[i];
+  }
+
   bs.SetHands(hands);
-  for (int i = 0; i < sample_board_.CardsPlayedThisTrick(); ++i) {
-    CardType c = sample_board_.trick_cards_played()[i];
-    if ((bs.GetHand(bs.CurPlayer()) & c) == 0) {
-      return 0;
+  if (num_trick_cards > 0) {
+    bs.SetLead(leader);
+    for (int i = 0; i < num_trick_cards; ++i) {
+      CardType c = sample_board_.trick_cards_played()[i];
+      if ((bs.GetHand(bs.CurPlayer()) & c) == 0) {
+        return 0;
+      }
+      bs.PlayCard(bs.CurPlayer(), c);
     }
-    bs.PlayCard(bs.CurPlayer(), c);
   }
   return has_rescored_boards_ ? ResultsOnHandAdversarial(bs)
                               : ResultsOnHand(bs);

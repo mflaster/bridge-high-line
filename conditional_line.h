@@ -311,7 +311,9 @@ class ConditionalLine {  // ConditionalLineBranch
   // Returns number of tricks won when executing this line on a BoardState or
   // PairedDeal.
   int ResultsOnHand(const BoardState &bs) const;
-  int ResultsOnHand(const PairedDeal &deal) const;
+  int ResultsOnHand(const PairedDeal &deal,
+                    uint64_t fixed_hand1 = 0,
+                    uint64_t fixed_hand2 = 0) const;
 
   // Replays this line on `bs` where defenders pick among DDS-optimal plays to
   // minimize declarer's branch success probability in this line.

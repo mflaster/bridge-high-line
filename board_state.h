@@ -35,6 +35,7 @@ class BoardState {
   std::vector<CardType> ValidCardsToPlay() const;
   uint64_t played_cards() const { return played_cards_; }
   uint64_t GetHand(int p) const { return hands_[p]; }
+  uint64_t RemainingHand(int p) const;
 
   std::pair<uint64_t, uint64_t> RemainingHandsKey() const;
 

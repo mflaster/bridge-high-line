@@ -180,10 +180,14 @@ std::vector<std::string> JointSuitRuleExtractor::ExtractRules() const {
 void HonorPossessionClassifier::ProcessDeal(const PairedDeal& deal) {
   total_deals_++;
   deals_.push_back(deal);
+  uint64_t deal_cards = deal.hand1 | deal.hand2;
   for (int s = 0; s < 4; ++s) {
     Suit suit = static_cast<Suit>(s);
     for (int r = 8; r <= 12; ++r) {
       CardType card = Card::GetSuitedCard(suit, r);
+      if ((deal_cards & card) == 0) {
+        continue;
+      }
       bool h1_has = (deal.hand1 & card) != 0;
       bool h2_has = (deal.hand2 & card) != 0;
 
@@ -634,7 +638,9 @@ std::vector<InvariantStats> EvaluateCandidateInvariants(
     const std::string& hand2_label,
     int num_bifurcations,
     const ConditionalLine* line,
-    bool is_failure_mode) {
+    bool is_failure_mode,
+    uint64_t fixed_hand1,
+    uint64_t fixed_hand2) {
   std::vector<InvariantStats> stats_list;
   if (candidate_invariants.empty() || unknown_cards == 0) {
     for (const auto& inv : candidate_invariants) {
@@ -700,7 +706,8 @@ std::vector<InvariantStats> EvaluateCandidateInvariants(
       int match_count = 0;
       for (size_t b_idx : holding_indices) {
         if (deal_results[b_idx] < 0) {
-          deal_results[b_idx] = line->ResultsOnHand(bifurcations[b_idx]);
+          deal_results[b_idx] = line->ResultsOnHand(
+              bifurcations[b_idx], fixed_hand1, fixed_hand2);
         }
         bool succeeded = (deal_results[b_idx] >= line->min_tricks());
         if (is_failure_mode ? !succeeded : succeeded) {
@@ -747,11 +754,13 @@ std::vector<InvariantStats> EvaluateCandidateInvariants(
     const HandLabelFormatter& formatter,
     int num_bifurcations,
     const ConditionalLine* line,
-    bool is_failure_mode) {
+    bool is_failure_mode,
+    uint64_t fixed_hand1,
+    uint64_t fixed_hand2) {
   return EvaluateCandidateInvariants(
       std::move(candidate_invariants), unknown_cards, hand1_size,
       formatter.FormatHand1(), formatter.FormatHand2(), num_bifurcations, line,
-      is_failure_mode);
+      is_failure_mode, fixed_hand1, fixed_hand2);
 }
 
 std::vector<std::shared_ptr<UnknownCardsInvariant>>
@@ -1966,15 +1975,44 @@ CrossHandSummaryReport CrossHandDealSetSummarizer::Summarize(
     const HandLabelFormatter& formatter,
     const ConditionalLine* line,
     const std::vector<PairedDeal>* opposing_deals,
-    bool is_failure_mode) const {
+    bool is_failure_mode,
+    uint64_t fixed_hand1,
+    uint64_t fixed_hand2) const {
   CrossHandSummaryReport report;
   report.total_deals = static_cast<int>(deals.size());
   if (deals.empty()) {
     return report;
   }
 
-  uint64_t expected_overall = deals[0].hand1 | deals[0].hand2;
-  for (const auto& deal : deals) {
+  const uint64_t fixed_mask = fixed_hand1 | fixed_hand2;
+  std::vector<PairedDeal> masked_deals_storage;
+  const std::vector<PairedDeal>* active_deals = &deals;
+  if (fixed_mask != 0) {
+    masked_deals_storage.reserve(deals.size());
+    for (const auto& deal : deals) {
+      if ((deal.hand1 & deal.hand2) != 0) {
+        throw std::invalid_argument(
+            "PairedDeal has overlapping cards between hand1 and hand2.");
+      }
+      masked_deals_storage.emplace_back(
+          deal.hand1 & ~fixed_mask, deal.hand2 & ~fixed_mask);
+    }
+    active_deals = &masked_deals_storage;
+  }
+
+  std::vector<PairedDeal> masked_opposing_storage;
+  const std::vector<PairedDeal>* active_opposing = opposing_deals;
+  if (fixed_mask != 0 && opposing_deals != nullptr) {
+    masked_opposing_storage.reserve(opposing_deals->size());
+    for (const auto& deal : *opposing_deals) {
+      masked_opposing_storage.emplace_back(
+          deal.hand1 & ~fixed_mask, deal.hand2 & ~fixed_mask);
+    }
+    active_opposing = &masked_opposing_storage;
+  }
+
+  uint64_t expected_overall = (*active_deals)[0].hand1 | (*active_deals)[0].hand2;
+  for (const auto& deal : *active_deals) {
     if ((deal.hand1 & deal.hand2) != 0) {
       throw std::invalid_argument(
           "PairedDeal has overlapping cards between hand1 and hand2.");
@@ -1987,12 +2025,12 @@ CrossHandSummaryReport CrossHandDealSetSummarizer::Summarize(
   }
 
   report.unknown_cards = expected_overall;
-  report.cards_per_hand = CountCardsInHand(deals[0].hand1);
+  report.cards_per_hand = CountCardsInHand((*active_deals)[0].hand1);
 
   JointSuitRuleExtractor suit_extractor(formatter);
   HonorPossessionClassifier honor_classifier(formatter);
 
-  for (const auto& deal : deals) {
+  for (const auto& deal : *active_deals) {
     suit_extractor.ProcessDeal(deal);
     honor_classifier.ProcessDeal(deal);
   }
@@ -2000,19 +2038,20 @@ CrossHandSummaryReport CrossHandDealSetSummarizer::Summarize(
   report.suit_bounds = suit_extractor.GetSuitBounds();
   report.honor_stats = honor_classifier.GetHonorStats();
 
-  if (opposing_deals != nullptr) {
+  if (active_opposing != nullptr) {
     std::vector<PairedDeal> bifurcations = GenerateRandomBifurcations(
         report.unknown_cards, report.cards_per_hand, 32);
-    AtomicPredicateCatalog catalog(deals, opposing_deals, formatter, &bifurcations);
-    int total_sim = static_cast<int>(deals.size() + opposing_deals->size());
+    AtomicPredicateCatalog catalog(
+        *active_deals, active_opposing, formatter, &bifurcations);
+    int total_sim = static_cast<int>(active_deals->size() + active_opposing->size());
 
     std::unordered_map<BitsetTripleSig, size_t, BitsetTripleHash> dedup_map;
     std::vector<InvariantStats> deduped;
     for (auto& cand : SetCoverSynthesizer::Synthesize(catalog)) {
       if (!cand.invariant) continue;
       if (!SetCoverSynthesizer::PassesUniformRecallOrContrastGate(
-              cand.target_count, static_cast<int>(deals.size()),
-              cand.opposing_count, static_cast<int>(opposing_deals->size()))) {
+              cand.target_count, static_cast<int>(active_deals->size()),
+              cand.opposing_count, static_cast<int>(active_opposing->size()))) {
         continue;
       }
       int holds_count = cand.target_count + cand.opposing_count;
@@ -2057,7 +2096,7 @@ CrossHandSummaryReport CrossHandDealSetSummarizer::Summarize(
     report.invariant_stats = std::move(deduped);
   } else {
     CrossSuitConditionalRuleExtractor conditional_extractor;
-    for (const auto& deal : deals) {
+    for (const auto& deal : *active_deals) {
       conditional_extractor.ProcessDeal(deal);
     }
     auto suit_invariants = suit_extractor.ExtractInvariants();
@@ -2076,7 +2115,7 @@ CrossHandSummaryReport CrossHandDealSetSummarizer::Summarize(
 
     report.invariant_stats = EvaluateCandidateInvariants(
         candidate_invariants, report.unknown_cards, report.cards_per_hand,
-        formatter, 200, line, is_failure_mode);
+        formatter, 200, line, is_failure_mode, fixed_hand1, fixed_hand2);
   }
 
   report.invariant_rules.clear();
@@ -2093,7 +2132,9 @@ CrossHandSummaryReport CrossHandDealSetSummarizer::Summarize(
     const std::string& hand2_label,
     const ConditionalLine* line,
     const std::vector<PairedDeal>* opposing_deals,
-    bool is_failure_mode) const {
+    bool is_failure_mode,
+    uint64_t fixed_hand1,
+    uint64_t fixed_hand2) const {
   return Summarize(deals, HandLabelFormatter(hand1_label, hand2_label), line,
-                   opposing_deals, is_failure_mode);
+                   opposing_deals, is_failure_mode, fixed_hand1, fixed_hand2);
 }

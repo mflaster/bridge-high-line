@@ -2184,7 +2184,10 @@ const distInput = {
     "hand 2 length in Spades is always 2",
     "OrInvariant(E has the HA, W has the HK)"
   ],
-  suit_bounds: { S: { min_hand1: 1, max_hand1: 3, min_hand2: 2, max_hand2: 2, min_combined: 3, max_combined: 5 } },
+  suit_bounds: {
+    S: { min_hand1: 1, max_hand1: 3, min_hand2: 2, max_hand2: 2, min_combined: 3, max_combined: 5 },
+    H: { min_hand1: 0, max_hand1: 0, min_hand2: 0, max_hand2: 0, min_combined: 0, max_combined: 0 }
+  },
   honor_stats: {}
 };
 
@@ -2196,8 +2199,12 @@ for (const [seat, lhoName, rhoName, lhoShort, rhoShort] of [
 ]) {
   sandbox.updateDeclarerBarUI(seat);
   sandbox.renderDistributionSummary(distInput);
+  assert(getEl("summaryBoundsHeading").textContent === "Suit Length Bounds (Unknown Remaining Cards)", `Bounds heading ${seat}`);
   assert(getEl("summaryBoundsHand1Header").textContent === `Hand 1 (${lhoName}) Range`, `Bounds H1 header ${seat}`);
   assert(getEl("summaryBoundsHand2Header").textContent === `Hand 2 (${rhoName}) Range`, `Bounds H2 header ${seat}`);
+  const boundsRows = getEl("summaryBoundsTable").querySelector("tbody").children;
+  assert(boundsRows.length === 1 && boundsRows[0].innerHTML.includes("Spades"),
+         `Zero max_combined suits hidden ${seat}: got ${boundsRows.length}`);
   assert(getEl("summaryHonorHand1Header").textContent === `Hand 1 (${lhoName}) %`, `Honor H1 header ${seat}`);
   assert(getEl("summaryHonorHand2Header").textContent === `Hand 2 (${rhoName}) %`, `Honor H2 header ${seat}`);
   const renderedRules = getEl("summaryRulesList").children.map(li => li.textContent);
@@ -3782,3 +3789,83 @@ TEST(ServerTest, BrandedFeedbackSentryReleasesAndStorageKeys) {
 });
 )NODE"), 0);
 }
+
+TEST(ServerTest, SolveJsonMasksDefenderHandsToUnknownRemainingCards) {
+  WebServer ws("127.0.0.1", 0);
+
+  auto count_honors = [](const nlohmann::json &honor_stats) {
+    std::set<std::string> cards;
+    for (auto &[suit, ranks] : honor_stats.items()) {
+      for (auto &[rank, _] : ranks.items()) {
+        cards.insert(suit + rank);
+      }
+    }
+    return cards;
+  };
+
+  // 1. hand_6_261014 at num_iters=15
+  nlohmann::json h6_req = {
+      {"hands",
+       {{"N", "S AJ8765; H J85; D -; C KJ86;"},
+        {"E", "S -; H AKQ; D -; C -;"},
+        {"S", "S KT9; H 93; D AQ853; C AQ9;"},
+        {"W", "S -; H 642; D -; C -;"}}},
+      {"unknown_cards", "S Q432 H T7 D KJT97642 C T75432"},
+      {"trump", "SPADES"},
+      {"leader", "EAST"},
+      {"cur_trick", nlohmann::json::array({"HA"})},
+      {"min_tricks", 11},
+      {"num_iters", 15},
+      {"eval_iters", 0},
+      {"num_threads", 4},
+      {"requirements",
+       {{"E", {{"would_bid", {{{"bid", "X"}, {"after", "P 1S"}}}}}},
+        {"W", {{"would_bid", {{{"bid", "P"}, {"after", ""}}}}}}}}};
+  int h6_status = 0;
+  auto h6_resp = nlohmann::json::parse(ws.SolveJson(h6_req.dump(), &h6_status));
+  ASSERT_EQ(h6_status, 200) << h6_resp.dump();
+  ASSERT_TRUE(h6_resp["success"].get<bool>());
+  const auto &h6_dist = h6_resp["distribution_summary"];
+  EXPECT_EQ(h6_dist["cards_per_hand"].get<int>(), 10);
+  EXPECT_EQ(h6_dist["suit_bounds"]["H"]["max_combined"].get<int>(), 2);
+  EXPECT_EQ(count_honors(h6_dist["honor_stats"]),
+            (std::set<std::string>{"SQ", "HT", "DK", "DJ", "DT", "CT"}));
+  if (h6_resp.contains("failure_distribution_summary") &&
+      h6_resp["failure_distribution_summary"].contains("invariant_rules")) {
+    int heart_len_rules = 0;
+    for (const auto &r : h6_resp["failure_distribution_summary"]["invariant_rules"]) {
+      const std::string s = r.get<std::string>();
+      if (s.find("length in H") != std::string::npos) {
+        heart_len_rules++;
+      }
+    }
+    EXPECT_LE(heart_len_rules, 1);
+  }
+
+  // 2. mollo_6s at num_iters=15
+  nlohmann::json mollo_req = {
+      {"hands",
+       {{"N", "S AKJT83; H AKQ; D -; C A652;"},
+        {"E", "D Q;"},
+        {"S", "S Q52; H JT984; D K2; C 874;"},
+        {"W", "D A;"}}},
+      {"unknown_cards", "S 9764 H 76532 D JT9876543 C KQJT93"},
+      {"trump", "SPADES"},
+      {"leader", "EAST"},
+      {"cur_trick", nlohmann::json::array({"DQ"})},
+      {"min_tricks", 12},
+      {"num_iters", 15},
+      {"eval_iters", 0},
+      {"num_threads", 4}};
+  int mollo_status = 0;
+  auto mollo_resp =
+      nlohmann::json::parse(ws.SolveJson(mollo_req.dump(), &mollo_status));
+  ASSERT_EQ(mollo_status, 200) << mollo_resp.dump();
+  ASSERT_TRUE(mollo_resp["success"].get<bool>());
+  const auto &mollo_dist = mollo_resp["distribution_summary"];
+  EXPECT_EQ(mollo_dist["cards_per_hand"].get<int>(), 12);
+  EXPECT_EQ(mollo_dist["suit_bounds"]["D"]["max_combined"].get<int>(), 9);
+  EXPECT_EQ(count_honors(mollo_dist["honor_stats"]),
+            (std::set<std::string>{"DJ", "DT", "CK", "CQ", "CJ", "CT"}));
+}
+
