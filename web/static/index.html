@@ -66,9 +66,15 @@
     <div class="grid-container" id="gridContainer">
       <!-- Left Column: Deal Setup & SVG Deal Diagram -->
       <section class="card-panel deal-setup-panel" id="dealSetupPanel">
-        <div class="panel-header">
-          <h2>Deal Configuration</h2>
-          <span class="panel-badge" id="dealEndingBadge">Full deal</span>
+        <div class="panel-header deal-panel-header">
+          <div class="deal-panel-title-group">
+            <h2>Deal Configuration</h2>
+            <span class="panel-badge" id="dealEndingBadge">Full deal</span>
+          </div>
+          <div class="deal-share-actions">
+            <button id="copyDealLinkBtn" type="button" class="btn btn-secondary-sm" title="Copy a shareable Bridge High Line link for this deal">🔗 Copy Link</button>
+            <button id="copyDealPbnBtn" type="button" class="btn btn-secondary-sm" title="Copy this deal as PBN with Bridge High Line attribution">📋 Copy PBN</button>
+          </div>
         </div>
 
         <!-- SVG Deal Diagram -->
@@ -550,14 +556,14 @@
             <span class="import-format-icon" aria-hidden="true">📋</span>
             <div class="import-format-text">
               <span class="import-format-name">Paste Deal or Text File</span>
-              <span class="import-format-desc">Paste PBN, BBO Handviewer URL, or 4-hand text (or load <code>.deal</code> / <code>.txt</code>)</span>
+              <span class="import-format-desc">Paste Bridge High Line link, PBN, BBO Handviewer URL, or 4-hand text (or load <code>.deal</code> / <code>.txt</code>)</span>
             </div>
           </button>
         </div>
 
         <div id="importPastePanel" class="import-paste-panel hidden">
-          <label for="importPasteInput" class="import-paste-label">Paste PBN, BBO Handviewer URL / LIN, or Plain-Text Deal:</label>
-          <textarea id="importPasteInput" class="text-input import-paste-textarea" rows="4" placeholder="Examples:&#10;• [Deal &quot;N:AKQ2.JT9.876.543 ...&quot;]&#10;• https://www.bridgebase.com/tools/handviewer.html?lin=...&#10;• north = S AKQ2 H JT9 D 876 C 543"></textarea>
+          <label for="importPasteInput" class="import-paste-label">Paste Bridge High Line Link, PBN, BBO Handviewer URL / LIN, or Plain-Text Deal:</label>
+          <textarea id="importPasteInput" class="text-input import-paste-textarea" rows="4" placeholder="Examples:&#10;• https://mflaster.github.io/bridge-high-line/?preset=mollo_6s&#10;• [Deal &quot;N:AKQ2.JT9.876.543 ...&quot;]&#10;• https://www.bridgebase.com/tools/handviewer.html?lin=...&#10;• north = S AKQ2 H JT9 D 876 C 543"></textarea>
           <div class="import-paste-actions">
             <button id="importBrowseTxtBtn" type="button" class="btn btn-secondary-sm">Browse .deal / .txt file…</button>
             <button id="importApplyPasteBtn" type="button" class="btn btn-primary btn-sm">Load Pasted Hand</button>
